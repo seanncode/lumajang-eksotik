@@ -61,6 +61,8 @@ public class DestinasiController {
     @ResponseStatus(HttpStatus.CREATED)
     public Destinasi tambah(@Valid @RequestBody Destinasi baru) {
         baru.setId(null);
+        if (baru.getJumlahDilihat() == null)
+            baru.setJumlahDilihat(0);
         return repo.save(baru);
     }
 
@@ -68,14 +70,40 @@ public class DestinasiController {
     @PutMapping("/{id}")
     public Destinasi ubah(@PathVariable Long id, @Valid @RequestBody Destinasi baru) {
         Destinasi d = ambil(id);
-        d.setNama(baru.getNama());
-        d.setKecamatan(baru.getKecamatan());
-        d.setKategori(baru.getKategori());
-        d.setKesulitan(baru.getKesulitan());
-        d.setRating(baru.getRating());
-        d.setDeskripsi(baru.getDeskripsi());
-        d.setLat(baru.getLat());
-        d.setLng(baru.getLng());
+        if (baru.getNama() != null)
+            d.setNama(baru.getNama());
+        if (baru.getKecamatan() != null)
+            d.setKecamatan(baru.getKecamatan());
+        if (baru.getKategori() != null)
+            d.setKategori(baru.getKategori());
+        if (baru.getKesulitan() != null)
+            d.setKesulitan(baru.getKesulitan());
+        if (baru.getRating() != null)
+            d.setRating(baru.getRating());
+        if (baru.getDeskripsi() != null)
+            d.setDeskripsi(baru.getDeskripsi());
+        if (baru.getDescEn() != null)
+            d.setDescEn(baru.getDescEn());
+        if (baru.getLokasi() != null)
+            d.setLokasi(baru.getLokasi());
+        if (baru.getJarak() != null)
+            d.setJarak(baru.getJarak());
+        if (baru.getTiket() != null)
+            d.setTiket(baru.getTiket());
+        if (baru.getJamOperasional() != null)
+            d.setJamOperasional(baru.getJamOperasional());
+        if (baru.getMapsUrl() != null)
+            d.setMapsUrl(baru.getMapsUrl());
+        if (baru.getImage() != null)
+            d.setImage(baru.getImage());
+        if (baru.getLat() != null)
+            d.setLat(baru.getLat());
+        if (baru.getLng() != null)
+            d.setLng(baru.getLng());
+        if (baru.getGallery() != null && !baru.getGallery().isEmpty())
+            d.setGallery(baru.getGallery());
+        if (baru.getFacilities() != null && !baru.getFacilities().isEmpty())
+            d.setFacilities(baru.getFacilities());
         return repo.save(d);
     }
 
