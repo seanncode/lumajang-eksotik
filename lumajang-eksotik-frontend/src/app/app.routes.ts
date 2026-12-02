@@ -44,8 +44,9 @@ export const routes: Routes = [
   // Area Admin (wajib melewati authGuard)
   {
     path: 'admin',
-    component: AdminLayout,
     canActivate: [authGuard],
+    canActivateChild: [authGuard],
+    component: AdminLayout,
     children: [
       {
         path: '',
