@@ -1,0 +1,235 @@
+@if (theme.settingsOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+    (click)="theme.closeSettingsModal()"
+  >
+    <div
+      class="ios-modal-glass rounded-3xl max-w-md w-full p-6 max-h-[92vh] overflow-y-auto"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between pb-4 border-b theme-border-subtle">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full theme-badge flex items-center justify-center font-bold">
+            ⚙
+          </div>
+          <h3 class="font-display font-bold text-lg">{{ theme.t('settings_title') }}</h3>
+        </div>
+        <button
+          type="button"
+          (click)="theme.closeSettingsModal()"
+          class="ios-btn w-9 h-9 rounded-full flex items-center justify-center font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="py-5 space-y-5">
+        <div>
+          <label
+            class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary mb-2"
+          >
+            {{ theme.t('set_lang') }}
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              (click)="theme.setLanguage('id')"
+              [class]="
+                theme.lang() === 'id'
+                  ? 'ios-btn-primary py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold'
+                  : 'ios-btn py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold'
+              "
+            >
+              🇮🇩 Bahasa Indonesia
+            </button>
+            <button
+              type="button"
+              (click)="theme.setLanguage('en')"
+              [class]="
+                theme.lang() === 'en'
+                  ? 'ios-btn-primary py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold'
+                  : 'ios-btn py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold'
+              "
+            >
+              🇬🇧 English
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label
+            class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary mb-2"
+          >
+            {{ theme.t('set_mode') }}
+          </label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              (click)="theme.setDarkMode(false)"
+              [class]="
+                !theme.isDark()
+                  ? 'ios-btn-primary py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5'
+                  : 'ios-btn py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5'
+              "
+            >
+              <span>{{ theme.t('mode_light') }}</span>
+            </button>
+            <button
+              type="button"
+              (click)="theme.setDarkMode(true)"
+              [class]="
+                theme.isDark()
+                  ? 'ios-btn-primary py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5'
+                  : 'ios-btn py-2.5 px-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5'
+              "
+            >
+              <span>{{ theme.t('mode_dark') }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label
+              class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary"
+            >
+              {{ theme.t('set_color_theme') }}
+            </label>
+          </div>
+          <div class="space-y-2.5">
+            <button
+              type="button"
+              (click)="theme.setColorTheme('air')"
+              class="w-full ios-btn p-3 rounded-2xl text-left flex items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-3">
+                <span
+                  class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-400 to-cyan-500 border border-white/60 shrink-0"
+                ></span>
+                <div>
+                  <div class="text-xs sm:text-sm font-bold">{{ theme.t('theme_air') }}</div>
+                  <div class="text-[11px] theme-text-secondary">
+                    {{ theme.t('theme_air_desc') }}
+                  </div>
+                </div>
+              </div>
+              @if (theme.colorTheme() === 'air') {
+                <span class="text-xs font-bold theme-accent-text shrink-0">✓</span>
+              }
+            </button>
+
+            <button
+              type="button"
+              (click)="theme.setColorTheme('laut')"
+              class="w-full ios-btn p-3 rounded-2xl text-left flex items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-3">
+                <span
+                  class="w-7 h-7 rounded-full bg-gradient-to-br from-sky-600 via-blue-800 to-teal-700 border border-cyan-300/40 shrink-0"
+                ></span>
+                <div>
+                  <div class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <span>{{ theme.t('theme_laut') }}</span>
+                    <span class="theme-badge px-2 py-0.5 rounded-full text-[10px] font-semibold">{{
+                      theme.t('dark_only_tag')
+                    }}</span>
+                  </div>
+                  <div class="text-[11px] theme-text-secondary">
+                    {{ theme.t('theme_laut_desc') }}
+                  </div>
+                </div>
+              </div>
+              @if (theme.colorTheme() === 'laut') {
+                <span class="text-xs font-bold theme-accent-text shrink-0">✓</span>
+              }
+            </button>
+
+            <button
+              type="button"
+              (click)="theme.setColorTheme('bumi')"
+              class="w-full ios-btn p-3 rounded-2xl text-left flex items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-3">
+                <span
+                  class="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-green-600 border border-white/60 shrink-0"
+                ></span>
+                <div>
+                  <div class="text-xs sm:text-sm font-bold">{{ theme.t('theme_bumi') }}</div>
+                  <div class="text-[11px] theme-text-secondary">
+                    {{ theme.t('theme_bumi_desc') }}
+                  </div>
+                </div>
+              </div>
+              @if (theme.colorTheme() === 'bumi') {
+                <span class="text-xs font-bold theme-accent-text shrink-0">✓</span>
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t theme-border-subtle">
+          <label class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary">
+            {{ theme.t('set_more') }}
+          </label>
+
+          <label
+            class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-2xl theme-surface-alt border"
+          >
+            <div>
+              <div class="text-xs sm:text-sm font-semibold">{{ theme.t('opt_slideshow') }}</div>
+              <div class="text-[11px] theme-text-secondary">
+                {{ theme.t('opt_slideshow_desc') }}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              [ngModel]="theme.autoSlideshow()"
+              (ngModelChange)="theme.setAutoSlideshow($event)"
+              class="w-4 h-4 accent-sky-600 rounded"
+            />
+          </label>
+
+          <label
+            class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-2xl theme-surface-alt border"
+          >
+            <div>
+              <div class="text-xs sm:text-sm font-semibold">{{ theme.t('opt_font') }}</div>
+              <div class="text-[11px] theme-text-secondary">{{ theme.t('opt_font_desc') }}</div>
+            </div>
+            <input
+              type="checkbox"
+              [ngModel]="theme.largeFont()"
+              (ngModelChange)="theme.setLargeFont($event)"
+              class="w-4 h-4 accent-sky-600 rounded"
+            />
+          </label>
+
+          <label
+            class="flex items-center justify-between gap-3 cursor-pointer p-2.5 rounded-2xl theme-surface-alt border"
+          >
+            <div>
+              <div class="text-xs sm:text-sm font-semibold">{{ theme.t('opt_motion') }}</div>
+              <div class="text-[11px] theme-text-secondary">{{ theme.t('opt_motion_desc') }}</div>
+            </div>
+            <input
+              type="checkbox"
+              [ngModel]="theme.reduceMotion()"
+              (ngModelChange)="theme.setReduceMotion($event)"
+              class="w-4 h-4 accent-sky-600 rounded"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t theme-border-subtle flex justify-end">
+        <button
+          type="button"
+          (click)="theme.closeSettingsModal()"
+          class="ios-btn-primary px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold"
+        >
+          {{ theme.t('btn_done') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

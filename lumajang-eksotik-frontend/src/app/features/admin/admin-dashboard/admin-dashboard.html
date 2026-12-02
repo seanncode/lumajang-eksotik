@@ -1,0 +1,133 @@
+<!-- Header dengan Aksi Cepat -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="font-poppins text-3xl font-bold text-hijau-tua">Dashboard</h1>
+    <p class="text-gray-500 mt-1">
+      Ringkasan performa wisata dan manajemen konten Lumajang Eksotik.
+    </p>
+  </div>
+
+  <div class="flex gap-3">
+    <a
+      routerLink="/admin/destinasi"
+      class="inline-flex items-center gap-2 bg-hijau hover:bg-hijau-tua text-white font-semibold px-5 py-2.5 rounded-xl transition shadow-sm"
+    >
+      <span>+ Kelola Destinasi</span>
+    </a>
+  </div>
+</div>
+
+<!-- Kartu Statistik -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mt-8">
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+    <div class="text-sm text-gray-500">Total Destinasi</div>
+    <div class="text-3xl font-bold text-hijau mt-1">{{ totalDestinasi() }}</div>
+    <div class="text-xs text-gray-400 mt-2">{{ draftDestinasi() }} masih dalam draft</div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+    <div class="text-sm text-gray-500">Total Dilihat</div>
+    <div class="text-3xl font-bold text-emas mt-1">{{ totalDilihat() }}</div>
+    <div class="text-xs text-emerald-600 mt-2">Akumulasi seluruh halaman</div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+    <div class="text-sm text-gray-500">Artikel Panduan</div>
+    <div class="text-3xl font-bold text-hijau-tua mt-1">{{ totalPanduan() }}</div>
+    <div class="text-xs text-gray-400 mt-2">Tips & rute perjalanan</div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+    <div class="text-sm text-gray-500">Status Sistem</div>
+    <div class="text-lg font-bold text-emerald-600 mt-2 flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Online
+    </div>
+    <div class="text-xs text-gray-400 mt-2">API & Peta terhubung</div>
+  </div>
+</div>
+
+<!-- Kelola Data (Modul) -->
+<h2 class="font-poppins text-xl font-bold text-hijau-tua mt-10">Kelola Data</h2>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-4">
+  @for (m of modul; track m.nama) {
+    @if (m.aktif) {
+      <a
+        [routerLink]="m.url"
+        class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition border-2 border-transparent hover:border-emas flex flex-col justify-between"
+      >
+        <div>
+          <div class="text-4xl">{{ m.ikon }}</div>
+          <h3 class="mt-3 font-bold text-hijau-tua text-lg">{{ m.nama }}</h3>
+          <p class="text-sm text-gray-500 mt-1">{{ m.info }}</p>
+        </div>
+        <span class="inline-block mt-5 text-sm font-semibold text-hijau">Kelola →</span>
+      </a>
+    } @else {
+      <div
+        class="bg-white/60 rounded-2xl p-6 opacity-60 cursor-not-allowed flex flex-col justify-between"
+      >
+        <div>
+          <div class="text-4xl grayscale">{{ m.ikon }}</div>
+          <h3 class="mt-3 font-bold text-hijau-tua text-lg">{{ m.nama }}</h3>
+          <p class="text-sm text-gray-500 mt-1">{{ m.info }}</p>
+        </div>
+        <span class="inline-block mt-5 w-fit text-xs border border-gray-300 rounded-full px-3 py-1">
+          Segera hadir
+        </span>
+      </div>
+    }
+  }
+</div>
+
+<!-- Tabel Ringkas: Destinasi Terpopuler -->
+<h2 class="font-poppins text-xl font-bold text-hijau-tua mt-10">Destinasi Paling Banyak Dilihat</h2>
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 mt-4 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-gray-100 text-xs uppercase text-gray-400 bg-gray-50/50">
+          <th class="py-3.5 px-6 font-semibold">Nama Destinasi</th>
+          <th class="py-3.5 px-6 font-semibold">Kategori</th>
+          <th class="py-3.5 px-6 font-semibold">Total Dilihat</th>
+          <th class="py-3.5 px-6 font-semibold">Status</th>
+          <th class="py-3.5 px-6 font-semibold text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 text-sm">
+        @for (item of destinasiPopuler(); track item.id) {
+          <tr class="hover:bg-gray-50/80 transition">
+            <td class="py-4 px-6 font-semibold text-hijau-tua">{{ item.nama }}</td>
+            <td class="py-4 px-6 text-gray-500">{{ item.kategori }}</td>
+            <td class="py-4 px-6 font-medium text-gray-700">{{ item.dilihat }}x</td>
+            <td class="py-4 px-6">
+              @if (item.status === 'Publik') {
+                <span
+                  class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700"
+                >
+                  Publik
+                </span>
+              } @else {
+                <span
+                  class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-50 text-amber-700"
+                >
+                  Draft
+                </span>
+              }
+            </td>
+            <td class="py-4 px-6 text-right">
+              <a routerLink="/admin/destinasi" class="text-hijau hover:underline font-medium"
+                >Edit</a
+              >
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="py-8 text-center text-gray-400">
+              Belum ada data destinasi dari server backend.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

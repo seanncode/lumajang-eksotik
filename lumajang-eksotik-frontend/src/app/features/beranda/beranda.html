@@ -1,0 +1,155 @@
+<section class="page-view">
+  <div
+    class="relative min-h-[92vh] sm:min-h-screen flex items-center justify-center overflow-hidden pt-20 pb-14"
+  >
+    <div class="absolute inset-0 z-0">
+      @for (slide of wisata.heroSlides; track slide.image; let idx = $index) {
+        <div
+          class="hero-slide"
+          [class.active]="idx === currentSlide()"
+          [style.backgroundImage]="'url(' + slide.image + ')'"
+        ></div>
+      }
+    </div>
+    <div
+      class="absolute inset-0 z-10 bg-gradient-to-b from-sky-950/55 via-sky-900/35 to-sky-950/75"
+    ></div>
+
+    <div class="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 text-center text-white">
+      <h1
+        class="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl tracking-tight leading-[1.08] mb-5 drop-shadow-sm"
+      >
+        <span>{{ theme.t('hero_title_1') }}</span>
+        <span
+          class="bg-gradient-to-r from-sky-200 via-cyan-200 to-teal-200 bg-clip-text text-transparent"
+          >Lumajang</span
+        >
+      </h1>
+
+      <p class="max-w-2xl mx-auto text-sm sm:text-lg text-sky-50/95 leading-relaxed mb-7">
+        {{ theme.t('hero_subtitle') }}
+      </p>
+
+      <form (submit)="handleHeroSearch($event)" class="max-w-xl mx-auto mb-7">
+        <div class="ios-btn-hero flex items-center p-1.5 sm:p-2 rounded-full shadow-2xl">
+          <div class="pl-3.5 pr-2 text-sky-200 text-sm font-semibold">🔍</div>
+          <input
+            type="text"
+            [ngModel]="heroSearchInput()"
+            (ngModelChange)="heroSearchInput.set($event)"
+            name="heroSearch"
+            [placeholder]="theme.t('search_placeholder')"
+            class="w-full bg-transparent text-white placeholder-sky-100/75 text-sm sm:text-base focus:outline-none py-2 px-1"
+          />
+          <button
+            type="submit"
+            class="ios-btn-primary px-5 sm:px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold shrink-0"
+          >
+            {{ theme.t('btn_search') }}
+          </button>
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-9">
+        <a
+          routerLink="/jelajah"
+          class="ios-btn-primary px-6 py-3 rounded-full text-sm font-semibold flex items-center gap-2"
+        >
+          <span>{{ theme.t('cta_explore') }}</span>
+          <span>→</span>
+        </a>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <div class="flex items-center gap-2">
+          @for (slide of wisata.heroSlides; track slide.image; let idx = $index) {
+            <button
+              type="button"
+              (click)="goToSlide(idx)"
+              [attr.aria-label]="'Slide ' + (idx + 1)"
+              [class]="
+                idx === currentSlide()
+                  ? 'h-2 w-7 rounded-full bg-white transition-all'
+                  : 'h-2 w-2 rounded-full bg-white/50 hover:bg-white/80 transition-all'
+              "
+            ></button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
+          {{ theme.t('featured_badge') }}
+        </span>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl">
+          {{ theme.t('featured_title') }}
+        </h2>
+      </div>
+      <a
+        routerLink="/jelajah"
+        class="ios-btn px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold self-start sm:self-auto flex items-center gap-1.5"
+      >
+        <span>{{ theme.t('view_all_dest') }}</span>
+        <span>›</span>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      @for (item of wisata.featuredDestinations(); track item.id) {
+        <article
+          class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+        >
+          <div>
+            <div
+              class="relative h-52 overflow-hidden cursor-pointer"
+              (click)="wisata.openDetailModal(item.id)"
+            >
+              <img
+                [src]="item.image"
+                [alt]="item.name"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div
+                class="absolute inset-0 bg-gradient-to-t from-sky-950/70 via-transparent to-transparent"
+              ></div>
+              <span
+                class="ios-btn-hero absolute top-3.5 left-3.5 px-3 py-1 rounded-full text-xs font-semibold"
+                >{{ item.category }}</span
+              >
+              <span
+                class="ios-btn-hero absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-amber-300 text-xs font-bold"
+                >★ {{ item.rating }}</span
+              >
+            </div>
+            <div class="p-5">
+              <h3
+                (click)="wisata.openDetailModal(item.id)"
+                class="font-display font-bold text-lg mb-1.5 cursor-pointer hover:opacity-80"
+              >
+                {{ item.name }}
+              </h3>
+              <p class="text-xs theme-text-secondary mb-2.5">{{ item.location }}</p>
+              <p class="text-sm theme-text-secondary line-clamp-2 leading-relaxed">
+                {{ theme.lang() === 'id' ? item.desc_id : item.desc_en }}
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5">
+            <button
+              type="button"
+              (click)="wisata.openDetailModal(item.id)"
+              class="ios-btn w-full py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
+            >
+              <span>{{ theme.lang() === 'id' ? 'Lihat Detail' : 'View Details' }}</span>
+              <span>↗</span>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  </div>
+</section>

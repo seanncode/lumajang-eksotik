@@ -1,0 +1,191 @@
+<section class="page-view semeru-page-bg pt-24 sm:pt-28 pb-16">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
+          {{ theme.t('map_badge') }}
+        </span>
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">
+          {{ theme.t('map_title') }}
+        </h1>
+        <p class="theme-text-secondary text-sm sm:text-base mt-1.5 max-w-2xl">
+          {{ theme.t('map_desc') }}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="ios-btn flex items-center px-3.5 py-2 rounded-full w-full sm:w-64">
+          <input
+            type="text"
+            [ngModel]="mapSearchQuery()"
+            (ngModelChange)="handleMapSearch($event)"
+            [placeholder]="theme.t('search_placeholder')"
+            class="w-full bg-transparent text-xs sm:text-sm focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          (click)="setMapCategory('all')"
+          [class]="
+            mapCategory() === 'all'
+              ? 'ios-btn-primary px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold'
+              : 'ios-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium'
+          "
+        >
+          {{ theme.t('cat_all') }}
+        </button>
+        <button
+          type="button"
+          (click)="setMapCategory('Air Terjun')"
+          [class]="
+            mapCategory() === 'Air Terjun'
+              ? 'ios-btn-primary px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold'
+              : 'ios-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium'
+          "
+        >
+          {{ theme.t('cat_waterfall') }}
+        </button>
+        <button
+          type="button"
+          (click)="setMapCategory('Gunung & Ranu')"
+          [class]="
+            mapCategory() === 'Gunung & Ranu'
+              ? 'ios-btn-primary px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold'
+              : 'ios-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium'
+          "
+        >
+          {{ theme.t('cat_mountain') }}
+        </button>
+        <button
+          type="button"
+          (click)="setMapCategory('Pantai')"
+          [class]="
+            mapCategory() === 'Pantai'
+              ? 'ios-btn-primary px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold'
+              : 'ios-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium'
+          "
+        >
+          {{ theme.t('cat_beach') }}
+        </button>
+        <button
+          type="button"
+          (click)="setMapCategory('Edukasi & Alam')"
+          [class]="
+            mapCategory() === 'Edukasi & Alam'
+              ? 'ios-btn-primary px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold'
+              : 'ios-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium'
+          "
+        >
+          {{ theme.t('cat_nature') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 mb-5">
+      @for (item of filteredMapDestinations(); track item.id) {
+        <button
+          type="button"
+          (click)="selectMapLocation(item.id)"
+          [class]="
+            item.id === selectedMapId()
+              ? 'ios-btn-primary px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5'
+              : 'ios-btn px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5'
+          "
+        >
+          <span>{{ item.name }}</span>
+        </button>
+      } @empty {
+        <span class="text-xs theme-text-secondary">
+          {{
+            theme.lang() === 'id'
+              ? 'Tidak ada lokasi yang cocok dengan pencarian.'
+              : 'No matching locations found.'
+          }}
+        </span>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div class="lg:col-span-2 theme-surface rounded-3xl p-3 sm:p-4 border shadow-lg">
+        <div
+          #lumajangMapEl
+          id="lumajangLeafletMap"
+          class="rounded-2xl overflow-hidden relative"
+        ></div>
+
+        <div
+          class="mt-3 px-1 flex flex-wrap items-center justify-between gap-2 text-xs theme-text-secondary"
+        >
+          <span>{{ mapStatusCaption() }}</span>
+          <button
+            type="button"
+            (click)="resetMapView()"
+            class="ios-btn px-3 py-1.5 rounded-full font-semibold flex items-center gap-1"
+          >
+            <span>{{ theme.t('reset_map') }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="theme-surface rounded-3xl p-5 sm:p-6 border shadow-lg">
+        @if (selectedMapDestination(); as selected) {
+          <div class="relative rounded-2xl overflow-hidden h-44 mb-4">
+            <img [src]="selected.image" [alt]="selected.name" class="w-full h-full object-cover" />
+            <span
+              class="ios-btn-hero absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold"
+              >{{ selected.category }}</span
+            >
+          </div>
+
+          <h3 class="font-display font-bold text-xl mb-1">{{ selected.name }}</h3>
+          <p class="text-xs theme-text-secondary mb-3">{{ selected.location }}</p>
+          <p class="text-sm theme-text-secondary leading-relaxed mb-4">
+            {{ theme.lang() === 'id' ? selected.desc_id : selected.desc_en }}
+          </p>
+
+          <div class="mb-4">
+            <div class="text-xs font-semibold theme-text-secondary mb-2">
+              {{ theme.lang() === 'id' ? 'Galeri Singkat' : 'Quick Gallery' }}
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              @for (imgUrl of selected.gallery; track imgUrl; let idx = $index) {
+                <img
+                  [src]="imgUrl"
+                  [alt]="selected.name + ' ' + (idx + 1)"
+                  (click)="wisata.openDetailModal(selected.id)"
+                  class="h-16 w-full object-cover rounded-xl cursor-pointer hover:opacity-85 transition border theme-border-subtle"
+                />
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <a
+              [href]="selected.mapsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ios-btn-primary flex-1 py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
+            >
+              <span>{{ theme.lang() === 'id' ? 'Navigasi Rute' : 'Navigate Route' }}</span>
+            </a>
+            <button
+              type="button"
+              (click)="wisata.openDetailModal(selected.id)"
+              class="ios-btn py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold"
+            >
+              {{ theme.lang() === 'id' ? 'Detail' : 'Details' }}
+            </button>
+          </div>
+        } @else {
+          <p class="text-sm theme-text-secondary">
+            {{
+              theme.lang() === 'id'
+                ? 'Lokasi wisata tidak ditemukan. Coba kata kunci lain atau reset peta.'
+                : 'No matching location found. Try another keyword or reset the map.'
+            }}
+          </p>
+        }
+      </div>
+    </div>
+  </div>
+</section>

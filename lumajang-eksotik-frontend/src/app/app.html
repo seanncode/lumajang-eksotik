@@ -1,0 +1,15 @@
+<div class="min-h-screen flex flex-col">
+  @if (!isAdminOrLogin()) {
+    <app-navbar />
+  }
+
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  @if (!isAdminOrLogin()) {
+    <app-footer />
+    <app-detail-modal />
+    <app-settings-modal />
+  }
+</div>

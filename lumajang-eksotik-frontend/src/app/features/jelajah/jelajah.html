@@ -1,0 +1,219 @@
+<section class="page-view semeru-page-bg pt-24 sm:pt-28 pb-16">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
+          {{ theme.t('dest_badge') }}
+        </span>
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">
+          {{ theme.t('dest_title') }}
+        </h1>
+        <p class="theme-text-secondary text-sm sm:text-base mt-1.5 max-w-2xl">
+          {{ theme.t('dest_desc') }}
+        </p>
+      </div>
+
+      <div class="ios-btn flex items-center px-4 py-2.5 rounded-full w-full md:w-80">
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          [placeholder]="theme.t('search_placeholder')"
+          class="w-full bg-transparent text-xs sm:text-sm focus:outline-none"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 mb-5">
+      <div class="ios-btn flex items-center px-3.5 py-2 rounded-full">
+        <select
+          [ngModel]="selectedKecamatan()"
+          (ngModelChange)="selectedKecamatan.set($event)"
+          aria-label="Filter Kecamatan"
+          class="bg-transparent text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-1"
+        >
+          <option value="all" class="text-slate-900">{{ theme.t('kec_all') }}</option>
+          <option value="Pronojiwo" class="text-slate-900">Pronojiwo</option>
+          <option value="Senduro" class="text-slate-900">Senduro</option>
+          <option value="Pasirian" class="text-slate-900">Pasirian</option>
+          <option value="Candipuro" class="text-slate-900">Candipuro</option>
+        </select>
+      </div>
+
+      <div class="ios-btn flex items-center px-3.5 py-2 rounded-full">
+        <select
+          [ngModel]="selectedDifficulty()"
+          (ngModelChange)="selectedDifficulty.set($event)"
+          aria-label="Filter Tingkat Kesulitan"
+          class="bg-transparent text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-1"
+        >
+          <option value="all" class="text-slate-900">{{ theme.t('diff_all') }}</option>
+          <option value="Mudah" class="text-slate-900">{{ theme.t('diff_easy') }}</option>
+          <option value="Menengah" class="text-slate-900">{{ theme.t('diff_medium') }}</option>
+          <option value="Sulit" class="text-slate-900">{{ theme.t('diff_hard') }}</option>
+        </select>
+      </div>
+
+      <div class="ios-btn flex items-center px-3.5 py-2 rounded-full">
+        <select
+          [ngModel]="selectedCategory()"
+          (ngModelChange)="selectedCategory.set($event)"
+          aria-label="Filter Jenis Wisata"
+          class="bg-transparent text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer pr-1"
+        >
+          <option value="all" class="text-slate-900">{{ theme.t('cat_all') }}</option>
+          <option value="Air Terjun" class="text-slate-900">{{ theme.t('cat_waterfall') }}</option>
+          <option value="Gunung & Ranu" class="text-slate-900">
+            {{ theme.t('cat_mountain') }}
+          </option>
+          <option value="Pantai" class="text-slate-900">{{ theme.t('cat_beach') }}</option>
+          <option value="Edukasi & Alam" class="text-slate-900">{{ theme.t('cat_nature') }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 mb-8">
+      <button
+        type="button"
+        (click)="selectedCategory.set('all')"
+        [class]="
+          selectedCategory() === 'all'
+            ? 'ios-btn-primary px-4 py-2 rounded-full text-sm font-semibold'
+            : 'ios-btn px-4 py-2 rounded-full text-sm font-medium'
+        "
+      >
+        {{ theme.t('cat_all') }}
+      </button>
+      <button
+        type="button"
+        (click)="selectedCategory.set('Air Terjun')"
+        [class]="
+          selectedCategory() === 'Air Terjun'
+            ? 'ios-btn-primary px-4 py-2 rounded-full text-sm font-semibold'
+            : 'ios-btn px-4 py-2 rounded-full text-sm font-medium'
+        "
+      >
+        {{ theme.t('cat_waterfall') }}
+      </button>
+      <button
+        type="button"
+        (click)="selectedCategory.set('Gunung & Ranu')"
+        [class]="
+          selectedCategory() === 'Gunung & Ranu'
+            ? 'ios-btn-primary px-4 py-2 rounded-full text-sm font-semibold'
+            : 'ios-btn px-4 py-2 rounded-full text-sm font-medium'
+        "
+      >
+        {{ theme.t('cat_mountain') }}
+      </button>
+      <button
+        type="button"
+        (click)="selectedCategory.set('Pantai')"
+        [class]="
+          selectedCategory() === 'Pantai'
+            ? 'ios-btn-primary px-4 py-2 rounded-full text-sm font-semibold'
+            : 'ios-btn px-4 py-2 rounded-full text-sm font-medium'
+        "
+      >
+        {{ theme.t('cat_beach') }}
+      </button>
+      <button
+        type="button"
+        (click)="selectedCategory.set('Edukasi & Alam')"
+        [class]="
+          selectedCategory() === 'Edukasi & Alam'
+            ? 'ios-btn-primary px-4 py-2 rounded-full text-sm font-semibold'
+            : 'ios-btn px-4 py-2 rounded-full text-sm font-medium'
+        "
+      >
+        {{ theme.t('cat_nature') }}
+      </button>
+    </div>
+
+    @if (filteredDestinations().length > 0) {
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        @for (item of filteredDestinations(); track item.id) {
+          <article
+            class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-lg transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div
+                class="relative h-52 overflow-hidden cursor-pointer"
+                (click)="wisata.openDetailModal(item.id)"
+              >
+                <img
+                  [src]="item.image"
+                  [alt]="item.name"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div
+                  class="absolute inset-0 bg-gradient-to-t from-sky-950/75 via-transparent to-transparent"
+                ></div>
+                <span
+                  class="ios-btn-hero absolute top-3.5 left-3.5 px-3 py-1 rounded-full text-xs font-semibold"
+                  >{{ item.category }}</span
+                >
+                <span
+                  class="ios-btn-hero absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-amber-300 text-xs font-bold"
+                  >★ {{ item.rating }}</span
+                >
+                <div
+                  class="absolute bottom-3 left-4 right-4 text-white text-xs flex items-center justify-between gap-2"
+                >
+                  <span class="truncate">{{ item.location }}</span>
+                  <span
+                    class="ios-btn-hero px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0"
+                    >{{ getDifficultyLabel(item.difficulty) }}</span
+                  >
+                </div>
+              </div>
+
+              <div class="p-5 sm:p-6">
+                <h2
+                  (click)="wisata.openDetailModal(item.id)"
+                  class="font-display font-bold text-xl mb-2 cursor-pointer hover:opacity-80"
+                >
+                  {{ item.name }}
+                </h2>
+                <p class="text-sm theme-text-secondary line-clamp-2 leading-relaxed">
+                  {{ theme.lang() === 'id' ? item.desc_id : item.desc_en }}
+                </p>
+              </div>
+            </div>
+
+            <div
+              class="px-5 sm:px-6 pb-5 sm:pb-6 pt-3 border-t theme-border-subtle flex items-center justify-between gap-2.5"
+            >
+              <button
+                type="button"
+                (click)="wisata.openDetailModal(item.id)"
+                class="ios-btn-primary flex-1 py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                <span>{{ theme.lang() === 'id' ? 'Detail & Galeri' : 'Details & Gallery' }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="focusDestinationOnMap(item.id)"
+                class="ios-btn py-2.5 px-3.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+              >
+                <span>{{ theme.lang() === 'id' ? 'Peta' : 'Map' }}</span>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="text-center py-16 px-4 rounded-3xl theme-surface border mt-6">
+        <h3 class="font-display font-bold text-lg mb-1">{{ theme.t('empty_title') }}</h3>
+        <p class="theme-text-secondary text-sm mb-5">{{ theme.t('empty_desc') }}</p>
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="ios-btn-primary px-5 py-2.5 rounded-full text-sm font-semibold"
+        >
+          {{ theme.t('btn_reset') }}
+        </button>
+      </div>
+    }
+  </div>
+</section>

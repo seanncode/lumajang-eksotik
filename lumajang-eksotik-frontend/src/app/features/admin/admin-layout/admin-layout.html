@@ -1,0 +1,46 @@
+<div class="flex min-h-screen bg-krem">
+  <!-- SIDEBAR -->
+  <aside class="w-64 shrink-0 bg-hijau-tua text-white flex flex-col">
+    <div class="px-6 py-6 border-b border-white/10">
+      <div class="font-poppins font-bold text-lg">
+        Lumajang <span class="text-emas">Eksotik</span>
+      </div>
+      <div class="text-xs text-white/60 mt-1">Panel Admin</div>
+    </div>
+
+    <nav class="flex-1 px-3 py-5 space-y-1">
+      <p class="px-3 text-[11px] tracking-widest text-white/40 mb-2">KELOLA DATA</p>
+      @for (m of menu; track m.url) {
+        <a
+          [routerLink]="m.url"
+          routerLinkActive="bg-emas text-hijau-tua font-semibold"
+          [routerLinkActiveOptions]="{ exact: m.exact }"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/80 hover:bg-white/10 transition"
+        >
+          <span class="w-6 text-center">{{ m.ikon }}</span> {{ m.nama }}
+        </a>
+      }
+
+      <p class="px-3 text-[11px] tracking-widest text-white/40 mt-6 mb-2">SEGERA HADIR</p>
+      @for (s of segera; track s) {
+        <div
+          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-white/40 cursor-not-allowed"
+        >
+          <span class="pl-9">{{ s }}</span>
+          <span class="text-[10px] border border-white/20 rounded-full px-2">soon</span>
+        </div>
+      }
+    </nav>
+
+    <a
+      routerLink="/"
+      class="px-6 py-5 border-t border-white/10 text-sm text-white/70 hover:text-emas"
+      >← Kembali ke situs</a
+    >
+  </aside>
+
+  <!-- ISI HALAMAN -->
+  <main class="flex-1 p-6 md:p-10 overflow-x-auto">
+    <router-outlet />
+  </main>
+</div>

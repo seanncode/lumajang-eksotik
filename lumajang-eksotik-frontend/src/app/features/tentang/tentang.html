@@ -1,0 +1,144 @@
+<section class="page-view semeru-page-bg pt-24 sm:pt-28 pb-16">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="theme-surface rounded-3xl p-6 sm:p-10 border shadow-lg mb-8">
+      <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-3">
+        {{ theme.t('about_badge') }}
+      </span>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight mb-4">
+        {{ theme.t('about_title') }}
+      </h1>
+      <p class="theme-text-secondary text-sm sm:text-base leading-relaxed mb-6">
+        {{ theme.t('about_desc') }}
+      </p>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        <div class="theme-surface-alt rounded-2xl p-4 border text-center">
+          <div class="font-display font-extrabold text-2xl theme-accent-text">5+</div>
+          <div class="text-xs theme-text-secondary mt-1">{{ theme.t('stat_dest') }}</div>
+        </div>
+        <div class="theme-surface-alt rounded-2xl p-4 border text-center">
+          <div class="font-display font-extrabold text-2xl theme-accent-text">4</div>
+          <div class="text-xs theme-text-secondary mt-1">{{ theme.t('stat_cat') }}</div>
+        </div>
+        <div class="theme-surface-alt rounded-2xl p-4 border text-center">
+          <div class="font-display font-extrabold text-2xl theme-accent-text">3s</div>
+          <div class="text-xs theme-text-secondary mt-1">{{ theme.t('stat_slide') }}</div>
+        </div>
+        <div class="theme-surface-alt rounded-2xl p-4 border text-center">
+          <div class="font-display font-extrabold text-2xl theme-accent-text">ID / EN</div>
+          <div class="text-xs theme-text-secondary mt-1">{{ theme.t('stat_lang') }}</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          routerLink="/jelajah"
+          class="ios-btn-primary px-5 py-2.5 rounded-full text-sm font-semibold"
+        >
+          {{ theme.t('cta_explore') }}
+        </a>
+        <a routerLink="/peta" class="ios-btn px-5 py-2.5 rounded-full text-sm font-semibold">
+          {{ theme.t('cta_map') }}
+        </a>
+        <button
+          type="button"
+          (click)="theme.openSettingsModal()"
+          class="ios-btn px-5 py-2.5 rounded-full text-sm font-semibold flex items-center gap-1.5"
+        >
+          <span>{{ theme.t('nav_settings') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="theme-surface rounded-3xl p-6 sm:p-10 border shadow-lg">
+      <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
+        {{ theme.t('form_badge') }}
+      </span>
+      <h2 class="font-display font-bold text-2xl sm:text-3xl mb-2">
+        {{ theme.t('form_title') }}
+      </h2>
+      <p class="theme-text-secondary text-sm mb-6">
+        {{ theme.t('form_desc') }}
+      </p>
+
+      <form (submit)="handleAboutFormSubmit($event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              for="feedbackName"
+              class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary mb-1.5"
+            >
+              {{ theme.t('form_name_label') }}
+            </label>
+            <input
+              id="feedbackName"
+              name="feedbackName"
+              type="text"
+              required
+              [ngModel]="feedbackName()"
+              (ngModelChange)="feedbackName.set($event)"
+              [placeholder]="theme.t('form_name_placeholder')"
+              class="w-full px-4 py-2.5 rounded-2xl text-sm theme-surface-alt border focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              for="feedbackType"
+              class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary mb-1.5"
+            >
+              {{ theme.t('form_type_label') }}
+            </label>
+            <select
+              id="feedbackType"
+              name="feedbackType"
+              [ngModel]="feedbackType()"
+              (ngModelChange)="feedbackType.set($event)"
+              class="w-full px-4 py-2.5 rounded-2xl text-sm theme-surface-alt border focus:outline-none cursor-pointer"
+            >
+              <option value="Feedback">{{ theme.t('type_feedback') }}</option>
+              <option value="Ulasan">{{ theme.t('type_review') }}</option>
+              <option value="Laporan Bug">{{ theme.t('type_bug') }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label
+            for="feedbackMessage"
+            class="block text-xs font-semibold uppercase tracking-wider theme-text-secondary mb-1.5"
+          >
+            {{ theme.t('form_msg_label') }}
+          </label>
+          <textarea
+            id="feedbackMessage"
+            name="feedbackMessage"
+            rows="4"
+            required
+            [ngModel]="feedbackMessage()"
+            (ngModelChange)="feedbackMessage.set($event)"
+            [placeholder]="theme.t('form_msg_placeholder')"
+            class="w-full px-4 py-3 rounded-2xl text-sm theme-surface-alt border focus:outline-none"
+          ></textarea>
+        </div>
+
+        @if (aboutFormNotice()) {
+          <div
+            class="p-3.5 rounded-2xl text-xs sm:text-sm font-medium theme-badge border theme-border-subtle"
+          >
+            {{ aboutFormNotice() }}
+          </div>
+        }
+
+        <div class="flex justify-end">
+          <button
+            type="submit"
+            class="ios-btn-primary px-6 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2"
+          >
+            <span>{{ theme.t('form_submit') }}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

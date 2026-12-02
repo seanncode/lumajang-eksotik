@@ -1,0 +1,32 @@
+.hero {
+  padding: 64px 48px;
+  background: var(--hijau);
+  color: #fff;
+  h1 {
+    color: #fff;
+  }
+}
+.populer {
+  padding: 40px 48px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+.kartu {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 6px 16px rgba(20, 63, 40, 0.1);
+}
+.label {
+  background: #dcefe0;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  margin-right: 8px;
+}
+.label.sulit {
+  background: #f6d3cc;
+}
