@@ -3,7 +3,7 @@ spring.application.name=lumajang-eksotik-backend
 # PostgreSQL Configuration
 spring.datasource.url=jdbc:postgresql://localhost:5432/lumajang_eksotik
 spring.datasource.username=postgres
-spring.datasource.password=ega1212
+spring.datasource.password=ISI PASSWORD MU
 spring.datasource.driver-class-name=org.postgresql.Driver
 
 # JPA Configuration
