@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WisataService } from '../../../services/wisata';
-
 import { DestinasiApiService, DestinasiPayload } from '../../../services/destinasi-api';
+import { ToastService } from '../../../shared/toast';
 
 @Component({
   selector: 'app-admin-destinasi',
@@ -14,6 +14,7 @@ export class AdminDestinasi {
   private fb = inject(FormBuilder);
   private wisataService = inject(WisataService);
   private api = inject(DestinasiApiService);
+  private toast = inject(ToastService);
 
   daftarDestinasi = computed(() =>
     this.wisataService.destinationsData().map((item: any) => ({
@@ -21,11 +22,11 @@ export class AdminDestinasi {
       nama: item.nama ?? item.name ?? item.title ?? 'Tanpa Nama',
       kategori: item.kategori ?? item.category ?? 'Air Terjun',
       kecamatan: item.kecamatan ?? item.district ?? item.location ?? '-',
-      hargaTiket: this.parseHarga(item.hargaTiket ?? item.price ?? item.tiket ?? 0),
-      latitude: item.latitude ?? item.lat ?? -8.1335,
-      longitude: item.longitude ?? item.lng ?? 113.2246,
+      hargaTiket: this.parseHarga(item.hargaTiket ?? item.price ?? item.tiket ?? item.ticket ?? 0),
+      latitude: item.latitude ?? item.lat ?? item.coords?.[0] ?? -8.1335,
+      longitude: item.longitude ?? item.lng ?? item.coords?.[1] ?? 113.2246,
       status: item.status ?? 'Publik',
-      deskripsi: item.deskripsi ?? item.description ?? item.desc ?? '',
+      deskripsi: item.deskripsi ?? item.desc_id ?? item.description ?? item.desc ?? '',
       gambarUtama: item.gambarUtama ?? item.image ?? '',
     })),
   );
@@ -59,8 +60,13 @@ export class AdminDestinasi {
     longitude: [113.2246, Validators.required],
     status: ['Publik', Validators.required],
     deskripsi: ['', [Validators.required, Validators.minLength(15)]],
-    gambarUtama: ['', Validators.required],
+    gambarUtama: ['', [Validators.required, Validators.pattern(/^https?:\/\/.+/)]],
   });
+
+  // Getter singkat untuk membaca error validasi di HTML
+  get f() {
+    return this.formDestinasi.controls;
+  }
 
   bukaModalTambah() {
     this.idEdit.set(null);
@@ -87,12 +93,14 @@ export class AdminDestinasi {
   }
 
   tutupModal() {
+    if (this.sedangMenyimpan()) return;
     this.modalTerbuka.set(false);
   }
 
   simpanDestinasi() {
     if (this.formDestinasi.invalid) {
       this.formDestinasi.markAllAsTouched();
+      this.toast.error('Form belum lengkap! Periksa kolom yang bertanda merah.');
       return;
     }
 
@@ -101,6 +109,7 @@ export class AdminDestinasi {
       nama: nilai.nama,
       kategori: nilai.kategori,
       kecamatan: nilai.kecamatan,
+      status: nilai.status,
       tiket: this.formatHarga(nilai.hargaTiket),
       lat: Number(nilai.latitude),
       lng: Number(nilai.longitude),
@@ -119,23 +128,34 @@ export class AdminDestinasi {
         this.sedangMenyimpan.set(false);
         this.modalTerbuka.set(false);
         this.wisataService.loadAllPublicData();
+        this.toast.sukses(
+          editId
+            ? `Destinasi "${nilai.nama}" berhasil diperbarui!`
+            : `Destinasi "${nilai.nama}" berhasil ditambahkan!`,
+        );
       },
       error: (err: any) => {
         console.error('Gagal menyimpan destinasi:', err);
         this.sedangMenyimpan.set(false);
-        this.pesanError.set('Gagal menyimpan data. Periksa koneksi atau isian form.');
+        const msg =
+          err?.error?.message || 'Gagal menyimpan data ke server. Periksa koneksi atau isian form.';
+        this.pesanError.set(msg);
+        this.toast.error(msg);
       },
     });
   }
 
-  hapusDestinasi(id: number) {
-    if (!confirm('Yakin ingin menghapus destinasi ini secara permanen?')) return;
+  hapusDestinasi(id: number, nama = 'destinasi ini') {
+    if (!confirm(`Yakin ingin menghapus "${nama}" secara permanen?`)) return;
 
     this.api.hapus(id).subscribe({
-      next: () => this.wisataService.loadAllPublicData(),
+      next: () => {
+        this.wisataService.loadAllPublicData();
+        this.toast.sukses(`Destinasi "${nama}" berhasil dihapus.`);
+      },
       error: (err: any) => {
         console.error('Gagal menghapus destinasi:', err);
-        alert('Gagal menghapus destinasi. Silakan coba lagi.');
+        this.toast.error('Gagal menghapus destinasi. Silakan coba lagi.');
       },
     });
   }

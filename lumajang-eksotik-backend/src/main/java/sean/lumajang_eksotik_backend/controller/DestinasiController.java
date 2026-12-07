@@ -63,6 +63,8 @@ public class DestinasiController {
         baru.setId(null);
         if (baru.getJumlahDilihat() == null)
             baru.setJumlahDilihat(0);
+        if (baru.getStatus() == null)
+            baru.setStatus("Publik");
         return repo.save(baru);
     }
 
@@ -76,11 +78,13 @@ public class DestinasiController {
             d.setKecamatan(baru.getKecamatan());
         if (baru.getKategori() != null)
             d.setKategori(baru.getKategori());
+        if (baru.getStatus() != null)
+            d.setStatus(baru.getStatus());
         if (baru.getKesulitan() != null)
             d.setKesulitan(baru.getKesulitan());
         if (baru.getRating() != null)
             d.setRating(baru.getRating());
-        if (baru.getDeskripsi() != null)
+        if (baru.getDeskripsi() != null && !baru.getDeskripsi().isBlank())
             d.setDeskripsi(baru.getDeskripsi());
         if (baru.getDescEn() != null)
             d.setDescEn(baru.getDescEn());

@@ -50,7 +50,11 @@ export class WisataService {
   articlesData: ArticleItem[] = [];
   lodgingData: LodgingItem[] = [];
 
-  featuredDestinations = computed(() => this.destinationsData().slice(0, 3));
+  destinasiPublik = computed(() =>
+    this.destinationsData().filter((d) => (d.status ?? 'Publik') !== 'Draft'),
+  );
+
+  featuredDestinations = computed(() => this.destinasiPublik().slice(0, 3));
 
   detailDestinationId = signal<number | null>(null);
   modalActiveImage = signal<string>('');
@@ -58,7 +62,7 @@ export class WisataService {
   detailDestination = computed(() => {
     const id = this.detailDestinationId();
     if (id === null) return null;
-    return this.destinationsData().find((d) => d.id === id) ?? null;
+    return this.destinasiPublik().find((d) => d.id === id) ?? null;
   });
 
   constructor() {
@@ -83,7 +87,7 @@ export class WisataService {
   }
 
   openDetailModal(id: number): void {
-    const item = this.destinationsData().find((d) => d.id === id);
+    const item = this.destinasiPublik().find((d) => d.id === id);
     if (!item) return;
     this.detailDestinationId.set(id);
     this.modalActiveImage.set(item.image);

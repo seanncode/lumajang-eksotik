@@ -6,6 +6,7 @@ export interface DestinasiPayload {
   nama: string;
   kategori: string;
   kecamatan: string;
+  status: string;
   tiket: string;
   lat: number;
   lng: number;

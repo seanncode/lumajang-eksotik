@@ -13,6 +13,7 @@ export interface DestinationReview {
 
 export interface DestinationItem {
   id: number;
+  status?: string;
   name: string;
   category: string;
   kecamatan: string;

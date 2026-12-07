@@ -28,7 +28,7 @@ export class Jelajah implements OnInit {
     const kec = this.selectedKecamatan();
     const diff = this.selectedDifficulty();
 
-    return this.wisata.destinationsData().filter((item) => {
+    return this.wisata.destinasiPublik().filter((item) => {
       const matchCat = cat === 'all' || item.category === cat;
       const matchKec = kec === 'all' || item.kecamatan === kec;
       const matchDiff = diff === 'all' || item.difficulty === diff;

@@ -6,11 +6,12 @@ import { Footer } from './shared/footer/footer';
 import { DetailModal } from './shared/detail-modal/detail-modal';
 import { SettingsModal } from './shared/settings-modal/settings-modal';
 import { ThemeService } from './services/theme';
+import { ToastContainer } from './shared/toast-container';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, Navbar, Footer, DetailModal, SettingsModal],
+  imports: [RouterOutlet, Navbar, Footer, DetailModal, SettingsModal, ToastContainer],
   templateUrl: './app.html',
 })
 export class App {

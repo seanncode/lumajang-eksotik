@@ -20,6 +20,7 @@ public class Destinasi {
     private String kecamatan;
 
     private String kesulitan; // Tetap memakai "kesulitan" agar query repo.cari() tidak error
+    private String status; // Publik / Draft
 
     @Column(columnDefinition = "TEXT")
     private String deskripsi; // Tetap memakai "deskripsi" untuk teks bahasa Indonesia
@@ -79,6 +80,14 @@ public class Destinasi {
 
     public void setKategori(String kategori) {
         this.kategori = kategori;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public String getKecamatan() {

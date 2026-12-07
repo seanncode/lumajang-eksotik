@@ -42,7 +42,7 @@ export class Peta implements AfterViewInit, OnDestroy {
   filteredMapDestinations = computed(() => {
     const q = this.mapSearchQuery().toLowerCase().trim();
     const cat = this.mapCategory();
-    return this.wisata.destinationsData().filter((d) => {
+    return this.wisata.destinasiPublik().filter((d) => {
       const matchCat = cat === 'all' || d.category === cat;
       const matchSearch =
         !q ||
