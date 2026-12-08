@@ -1,35 +1,52 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs';
 import { ThemeService } from '../../services/theme';
-import { WisataService } from '../../services/wisata';
+import {
+  WisataService,
+  ArtikelPublikItem,
+  isDraftArtikel,
+} from '../../services/wisata';
 
 @Component({
   selector: 'app-panduan',
   standalone: true,
   templateUrl: './panduan.html',
 })
-export class Panduan {
+export class Panduan implements OnInit {
   theme = inject(ThemeService);
   wisata = inject(WisataService);
   private router = inject(Router);
 
-  activeArticleId = signal<number | null>(null);
+  artikelTerpilih = signal<ArtikelPublikItem | null>(null);
 
-  activeArticle = computed(() => {
-    const id = this.activeArticleId();
-    if (id === null) return null;
-    return this.wisata.articlesData.find((a) => a.id === id) ?? null;
-  });
+  /** Hanya artikel berstatus Publik yang muncul di halaman Panduan */
+  daftarArtikelPublik = computed<ArtikelPublikItem[]>(() =>
+    this.wisata.articlesPublik().filter((item) => !isDraftArtikel(item)),
+  );
 
-  openArticleModal(articleId: number): void {
-    this.activeArticleId.set(articleId);
+  constructor() {
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(() => {
+        this.wisata.loadAllPublicData();
+      });
   }
 
-  closeArticleModal(): void {
-    this.activeArticleId.set(null);
+  ngOnInit(): void {
+    this.wisata.loadAllPublicData();
   }
 
-  focusLodgingOnMap(stayId: number): void {
-    this.router.navigate(['/peta'], { queryParams: { lodgingId: stayId } });
+  isDraft(item: Partial<ArtikelPublikItem> | null | undefined): boolean {
+    return isDraftArtikel(item);
+  }
+
+  bukaArtikel(item: ArtikelPublikItem): void {
+    if (isDraftArtikel(item)) return;
+    this.artikelTerpilih.set(item);
+  }
+
+  tutupArtikel(): void {
+    this.artikelTerpilih.set(null);
   }
 }

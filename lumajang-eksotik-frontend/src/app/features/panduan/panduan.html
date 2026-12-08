@@ -1,67 +1,47 @@
-<section class="page-view semeru-page-bg pt-24 sm:pt-28 pb-16">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6">
-    <div class="mb-8">
-      <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
-        {{ theme.t('guide_badge') }}
-      </span>
-      <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">
-        {{ theme.t('guide_title') }}
-      </h1>
-      <p class="theme-text-secondary text-sm sm:text-base mt-1.5 max-w-2xl">
-        {{ theme.t('guide_desc') }}
-      </p>
-    </div>
+<section class="page-view max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-16">
+  <div class="mb-10">
+    <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
+      {{ theme.lang() === 'id' ? 'Panduan & Artikel' : 'Guides & Articles' }}
+    </span>
+    <h1 class="font-display font-extrabold text-3xl sm:text-4xl">
+      {{ theme.lang() === 'id' ? 'Cerita & Panduan Wisata Lumajang' : 'Lumajang Travel Stories & Guides' }}
+    </h1>
+  </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-      <div class="theme-surface rounded-3xl p-6 border">
-        <h3 class="font-display font-bold text-lg mb-2">{{ theme.t('tip1_title') }}</h3>
-        <p class="text-sm theme-text-secondary leading-relaxed">{{ theme.t('tip1_desc') }}</p>
-      </div>
-      <div class="theme-surface rounded-3xl p-6 border">
-        <h3 class="font-display font-bold text-lg mb-2">{{ theme.t('tip2_title') }}</h3>
-        <p class="text-sm theme-text-secondary leading-relaxed">{{ theme.t('tip2_desc') }}</p>
-      </div>
-      <div class="theme-surface rounded-3xl p-6 border">
-        <h3 class="font-display font-bold text-lg mb-2">{{ theme.t('tip3_title') }}</h3>
-        <p class="text-sm theme-text-secondary leading-relaxed">{{ theme.t('tip3_desc') }}</p>
-      </div>
-    </div>
-
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="font-display font-bold text-2xl">
-        {{ theme.t('article_heading') }}
-      </h2>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-      @for (art of wisata.articlesData; track art.id) {
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    @for (art of daftarArtikelPublik(); track art.id) {
+      @if (!isDraft(art)) {
         <article
-          class="theme-surface rounded-3xl overflow-hidden border flex flex-col justify-between"
+          class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
         >
           <div>
-            <img
-              [src]="art.image"
-              [alt]="theme.lang() === 'id' ? art.title_id : art.title_en"
-              class="w-full h-48 object-cover"
-            />
-            <div class="p-6">
+            <div class="relative h-52 overflow-hidden">
+              <img
+                [src]="art.image"
+                [alt]="theme.lang() === 'id' ? art.title_id : (art.titleEn || art.title_en || art.title_id)"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+            </div>
+            <div class="p-5 space-y-2.5">
               <span
-                class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2.5"
+                class="inline-block bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-semibold rounded-full"
               >
-                {{ theme.lang() === 'id' ? art.date_id : art.date_en }}
+                {{ art.dateEn || art.date_en || 'Wisata Alam' }}
               </span>
-              <h3 class="font-display font-bold text-lg mb-2">
-                {{ theme.lang() === 'id' ? art.title_id : art.title_en }}
-              </h3>
-              <p class="text-sm theme-text-secondary leading-relaxed">
-                {{ theme.lang() === 'id' ? art.summary_id : art.summary_en }}
+              <h2 class="font-display font-bold text-lg leading-snug">
+                {{ theme.lang() === 'id' ? art.title_id : (art.titleEn || art.title_en || art.title_id) }}
+              </h2>
+              <p class="text-sm theme-text-secondary line-clamp-3 leading-relaxed">
+                {{ theme.lang() === 'id' ? art.summary_id : (art.summaryEn || art.summary_en || art.summary_id) }}
               </p>
             </div>
           </div>
-          <div class="px-6 pb-6">
+
+          <div class="px-5 pb-5">
             <button
               type="button"
-              (click)="openArticleModal(art.id)"
-              class="ios-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+              (click)="bukaArtikel(art)"
+              class="ios-btn w-full py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>{{ theme.lang() === 'id' ? 'Baca Artikel' : 'Read Article' }}</span>
               <span>→</span>
@@ -69,109 +49,52 @@
           </div>
         </article>
       }
-    </div>
-
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
-      <div>
-        <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
-          {{ theme.t('lodging_badge') }}
-        </span>
-        <h2 class="font-display font-bold text-2xl">
-          {{ theme.t('lodging_heading') }}
-        </h2>
+    } @empty {
+      <div class="col-span-full text-center py-12 theme-text-secondary">
+        {{ theme.lang() === 'id' ? 'Belum ada artikel publik yang tersedia.' : 'No published articles available.' }}
       </div>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      @for (stay of wisata.lodgingData; track stay.id) {
-        <article
-          class="theme-surface rounded-3xl overflow-hidden border flex flex-col justify-between"
-        >
-          <div>
-            <div class="relative h-44 overflow-hidden">
-              <img [src]="stay.image" [alt]="stay.name" class="w-full h-full object-cover" />
-              <span
-                class="ios-btn-hero absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold"
-                >{{ stay.area }}</span
-              >
-            </div>
-            <div class="p-5">
-              <h3 class="font-display font-bold text-lg mb-1">{{ stay.name }}</h3>
-              <p class="text-xs theme-text-secondary mb-2">{{ stay.near }}</p>
-              <div class="text-xs font-bold theme-accent-text mb-2.5">{{ stay.price }}</div>
-              <p class="text-sm theme-text-secondary leading-relaxed">
-                {{ theme.lang() === 'id' ? stay.desc_id : stay.desc_en }}
-              </p>
-            </div>
-          </div>
-          <div class="px-5 pb-5 pt-2 flex items-center gap-2">
-            <button
-              type="button"
-              (click)="focusLodgingOnMap(stay.id)"
-              class="ios-btn flex-1 py-2.5 px-3 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5"
-            >
-              <span>{{ theme.lang() === 'id' ? 'Lihat di Peta' : 'View on Map' }}</span>
-            </button>
-            <a
-              [href]="stay.mapsUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="ios-btn-primary py-2.5 px-3.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5"
-            >
-              <span>Google Maps</span>
-            </a>
-          </div>
-        </article>
-      }
-    </div>
+    }
   </div>
-</section>
 
-@if (activeArticle(); as art) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
-    (click)="closeArticleModal()"
-  >
+  @if (artikelTerpilih(); as detail) {
     <div
-      class="ios-modal-glass rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-7"
-      (click)="$event.stopPropagation()"
+      class="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
+      (click)="tutupArtikel()"
     >
-      <div class="flex items-start justify-between gap-3 pb-4 border-b theme-border-subtle mb-4">
-        <div>
-          <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
-            {{ theme.lang() === 'id' ? art.date_id : art.date_en }}
-          </span>
-          <h3 class="font-display font-extrabold text-xl sm:text-2xl leading-snug">
-            {{ theme.lang() === 'id' ? art.title_id : art.title_en }}
-          </h3>
+      <div
+        class="theme-surface max-w-2xl w-full max-h-[88vh] overflow-y-auto rounded-3xl border shadow-2xl p-6 space-y-4"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <span
+              class="inline-block bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-semibold rounded-full mb-2"
+            >
+              {{ detail.dateEn || detail.date_en || 'Wisata Alam' }}
+            </span>
+            <h3 class="font-display font-bold text-2xl">
+              {{ theme.lang() === 'id' ? detail.title_id : (detail.titleEn || detail.title_en || detail.title_id) }}
+            </h3>
+          </div>
+          <button
+            type="button"
+            (click)="tutupArtikel()"
+            class="ios-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
-        <button
-          type="button"
-          (click)="closeArticleModal()"
-          class="ios-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold"
-        >
-          ✕
-        </button>
-      </div>
 
-      <img
-        [src]="art.image"
-        [alt]="theme.lang() === 'id' ? art.title_id : art.title_en"
-        class="w-full h-52 object-cover rounded-2xl mb-4"
-      />
+        <img
+          [src]="detail.image"
+          [alt]="detail.title_id"
+          class="w-full h-60 object-cover rounded-2xl"
+        />
 
-      <p class="text-sm theme-text-secondary leading-relaxed whitespace-pre-line mb-6">
-        {{ theme.lang() === 'id' ? art.body_id : art.body_en }}
-      </p>
-
-      <div class="flex justify-end">
-        <button
-          type="button"
-          (click)="closeArticleModal()"
-          class="ios-btn-primary px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold"
-        >
-          {{ theme.lang() === 'id' ? 'Tutup' : 'Close' }}
-        </button>
+        <p class="text-sm leading-relaxed whitespace-pre-line">
+          {{ theme.lang() === 'id' ? detail.body_id : (detail.bodyEn || detail.body_en || detail.body_id) }}
+        </p>
       </div>
     </div>
-  </div>
-}
+  }
+</section>

@@ -72,6 +72,11 @@ export const routes: Routes = [
             (m) => m.AdminPanduanComponent,
           ),
       },
+      {
+        path: 'artikel',
+        loadComponent: () =>
+          import('./features/admin/admin-artikel/admin-artikel').then((m) => m.AdminArtikel),
+      },
       // {
       //   path: 'peta',
       //   loadComponent: () =>

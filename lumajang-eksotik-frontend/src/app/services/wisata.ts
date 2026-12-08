@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import {
   ArticleItem,
   DestinationItem,
@@ -7,6 +7,41 @@ import {
   HeroSlide,
   LodgingItem,
 } from '../models/wisata';
+
+export type ArtikelPublikItem = ArticleItem & {
+  status?: 'Publik' | 'Draft';
+  bodyEn?: string;
+  body_en?: string;
+  dateEn?: string;
+  date_en?: string;
+  titleEn?: string;
+  title_en?: string;
+  summaryEn?: string;
+  summary_en?: string;
+};
+
+export function ambilBodyEnArtikel(item: Partial<ArtikelPublikItem> | null | undefined): string {
+  if (!item) return '';
+  return String(item.bodyEn ?? item.body_en ?? '');
+}
+
+export function ambilDateEnArtikel(item: Partial<ArtikelPublikItem> | null | undefined): string {
+  if (!item) return '';
+  return String(item.dateEn ?? item.date_en ?? '').trim();
+}
+
+export function isDraftArtikel(item: Partial<ArtikelPublikItem> | null | undefined): boolean {
+  if (!item) return false;
+  if (String(item.status ?? '').trim().toLowerCase() === 'draft') return true;
+  return /\[STATUS\s*:\s*DRAFT\]/i.test(ambilBodyEnArtikel(item));
+}
+
+export function bersihkanTagStatusArtikel(teks?: string): string {
+  return String(teks ?? '')
+    .replace(/^\s*\[STATUS\s*:\s*(DRAFT|PUBLIK)\]\s*/gi, '')
+    .replace(/\[STATUS\s*:\s*(DRAFT|PUBLIK)\]\s*/gi, '')
+    .trim();
+}
 
 @Injectable({ providedIn: 'root' })
 export class WisataService {
@@ -47,8 +82,33 @@ export class WisataService {
   ];
 
   destinationsData = signal<DestinationItem[]>([]);
-  articlesData: ArticleItem[] = [];
-  lodgingData: LodgingItem[] = [];
+  articlesRaw = signal<ArtikelPublikItem[]>([]);
+  lodgingData = signal<LodgingItem[]>([]);
+
+  articlesPublik = computed<ArtikelPublikItem[]>(() =>
+    this.articlesRaw()
+      .filter((item) => !isDraftArtikel(item))
+      .map((item) => {
+        const kategori = ambilDateEnArtikel(item) || 'Wisata Alam';
+        const bodyBersih = bersihkanTagStatusArtikel(ambilBodyEnArtikel(item));
+        return {
+          ...item,
+          status: 'Publik' as const,
+          dateEn: kategori,
+          date_en: kategori,
+          bodyEn: bodyBersih,
+          body_en: bodyBersih,
+        };
+      }),
+  );
+
+  get articlesData(): ArtikelPublikItem[] {
+    return this.articlesPublik();
+  }
+
+  set articlesData(value: ArtikelPublikItem[]) {
+    this.articlesRaw.set(Array.isArray(value) ? value : []);
+  }
 
   destinasiPublik = computed(() =>
     this.destinationsData().filter((d) => (d.status ?? 'Publik') !== 'Draft'),
@@ -70,20 +130,28 @@ export class WisataService {
   }
 
   loadAllPublicData(): void {
-    this.http.get<DestinationItem[]>(`${this.apiUrl}/destinasi`).subscribe({
-      next: (data) => this.destinationsData.set(data),
-      error: (err) => console.error('Gagal memuat destinasi dari backend:', err),
-    });
+    const cacheBust = new HttpParams().set('_t', String(Date.now()));
 
-    this.http.get<ArticleItem[]>(`${this.apiUrl}/artikel`).subscribe({
-      next: (data) => (this.articlesData = data),
-      error: (err) => console.error('Gagal memuat artikel:', err),
-    });
+    this.http
+      .get<DestinationItem[]>(`${this.apiUrl}/destinasi`, { params: cacheBust })
+      .subscribe({
+        next: (data) => this.destinationsData.set(Array.isArray(data) ? data : []),
+        error: (err) => console.error('Gagal memuat destinasi dari backend:', err),
+      });
 
-    this.http.get<LodgingItem[]>(`${this.apiUrl}/penginapan`).subscribe({
-      next: (data) => (this.lodgingData = data),
-      error: (err) => console.error('Gagal memuat penginapan:', err),
-    });
+    this.http
+      .get<ArtikelPublikItem[]>(`${this.apiUrl}/artikel`, { params: cacheBust })
+      .subscribe({
+        next: (data) => this.articlesRaw.set(Array.isArray(data) ? data : []),
+        error: (err) => console.error('Gagal memuat artikel:', err),
+      });
+
+    this.http
+      .get<LodgingItem[]>(`${this.apiUrl}/penginapan`, { params: cacheBust })
+      .subscribe({
+        next: (data) => this.lodgingData.set(Array.isArray(data) ? data : []),
+        error: (err) => console.error('Gagal memuat penginapan:', err),
+      });
   }
 
   openDetailModal(id: number): void {

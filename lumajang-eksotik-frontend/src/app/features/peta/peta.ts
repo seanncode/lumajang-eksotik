@@ -8,13 +8,16 @@ import {
   inject,
   PLATFORM_ID,
   signal,
+  DestroyRef,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type * as L from 'leaflet';
 import { ThemeService } from '../../services/theme';
 import { WisataService } from '../../services/wisata';
+import { LodgingItem } from '../../models/wisata';
 
 @Component({
   selector: 'app-peta',
@@ -28,6 +31,7 @@ export class Peta implements AfterViewInit, OnDestroy {
   theme = inject(ThemeService);
   wisata = inject(WisataService);
   private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private L?: typeof import('leaflet');
@@ -42,14 +46,15 @@ export class Peta implements AfterViewInit, OnDestroy {
   filteredMapDestinations = computed(() => {
     const q = this.mapSearchQuery().toLowerCase().trim();
     const cat = this.mapCategory();
+
     return this.wisata.destinasiPublik().filter((d) => {
       const matchCat = cat === 'all' || d.category === cat;
       const matchSearch =
         !q ||
-        d.name.toLowerCase().includes(q) ||
-        d.location.toLowerCase().includes(q) ||
-        d.kecamatan.toLowerCase().includes(q) ||
-        d.category.toLowerCase().includes(q);
+        (d.name ?? '').toLowerCase().includes(q) ||
+        (d.location ?? '').toLowerCase().includes(q) ||
+        (d.kecamatan ?? '').toLowerCase().includes(q) ||
+        (d.category ?? '').toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
   });
@@ -63,25 +68,34 @@ export class Peta implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     if (!this.isBrowser) return;
 
-    this.route.queryParams.subscribe(async (params) => {
-      if (params['id']) {
-        this.selectedMapId.set(Number(params['id']));
-        this.mapCategory.set('all');
-        this.mapSearchQuery.set('');
-      }
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(async (params) => {
+        if (params['id']) {
+          const parsedId = Number(params['id']);
+          if (!Number.isNaN(parsedId)) {
+            this.selectedMapId.set(parsedId);
+            this.mapCategory.set('all');
+            this.mapSearchQuery.set('');
+          }
+        }
 
-      await this.initOrRefreshMap();
+        await this.initOrRefreshMap();
 
-      if (params['lodgingId']) {
-        const stayId = Number(params['lodgingId']);
-        await this.focusLodgingPopup(stayId);
-      }
-    });
+        if (params['lodgingId']) {
+          const stayId = Number(params['lodgingId']);
+          if (!Number.isNaN(stayId)) {
+            await this.focusLodgingPopup(stayId);
+          }
+        }
+      });
   }
 
   ngOnDestroy(): void {
     if (this.leafletMap) {
       this.leafletMap.remove();
+      this.leafletMap = undefined;
+      this.leafletMarkersLayer = undefined;
     }
   }
 
@@ -94,6 +108,15 @@ export class Peta implements AfterViewInit, OnDestroy {
     return this.L;
   }
 
+  private ambilDaftarPenginapan(): LodgingItem[] {
+    const raw = this.wisata.lodgingData as unknown;
+    if (typeof raw === 'function') {
+      const hasil = (raw as () => unknown)();
+      return Array.isArray(hasil) ? (hasil as LodgingItem[]) : [];
+    }
+    return Array.isArray(raw) ? (raw as LodgingItem[]) : [];
+  }
+
   async initOrRefreshMap(): Promise<void> {
     if (!this.isBrowser || !this.lumajangMapEl?.nativeElement) return;
     const L = await this.ensureLeaflet();
@@ -101,17 +124,18 @@ export class Peta implements AfterViewInit, OnDestroy {
 
     const visibleItems = this.filteredMapDestinations();
     const selected = this.selectedMapDestination();
+    const isId = this.theme.lang() === 'id';
 
     if (selected) {
       this.selectedMapId.set(selected.id);
       this.mapStatusCaption.set(
-        this.theme.lang() === 'id'
+        isId
           ? `Fokus lokasi: ${selected.name} (${selected.coords[0]}, ${selected.coords[1]})`
           : `Focused spot: ${selected.name} (${selected.coords[0]}, ${selected.coords[1]})`,
       );
     } else {
       this.mapStatusCaption.set(
-        this.theme.lang() === 'id'
+        isId
           ? 'Tidak ada titik wisata yang sesuai dengan pencarian'
           : 'No matching tourism points found',
       );
@@ -153,7 +177,7 @@ export class Peta implements AfterViewInit, OnDestroy {
           <div style="font-size:12px;color:#475569;margin-bottom:8px;">${item.location}</div>
           <a href="${item.mapsUrl}" target="_blank" rel="noopener noreferrer"
              style="font-size:12px;font-weight:600;color:#0369a1;text-decoration:underline;">
-            Navigasi Rute
+            ${isId ? 'Navigasi Rute' : 'Route Navigation'}
           </a>
         </div>
       `);
@@ -173,12 +197,14 @@ export class Peta implements AfterViewInit, OnDestroy {
   }
 
   private async focusLodgingPopup(stayId: number): Promise<void> {
-    const stay = this.wisata.lodgingData.find((s) => s.id === stayId);
+    const stay = this.ambilDaftarPenginapan().find((s) => s.id === stayId);
     const L = await this.ensureLeaflet();
     if (!stay || !this.leafletMap || !L) return;
 
+    const isId = this.theme.lang() === 'id';
+
     this.mapStatusCaption.set(
-      this.theme.lang() === 'id'
+      isId
         ? `Lokasi penginapan: ${stay.name} (${stay.area})`
         : `Lodging spot: ${stay.name} (${stay.area})`,
     );
@@ -193,7 +219,7 @@ export class Peta implements AfterViewInit, OnDestroy {
           <div style="font-size:12px;color:#475569;margin-bottom:8px;">${stay.near}</div>
           <a href="${stay.mapsUrl}" target="_blank" rel="noopener noreferrer"
              style="font-size:12px;font-weight:600;color:#0369a1;text-decoration:underline;">
-            Buka di Google Maps
+            ${isId ? 'Buka di Google Maps' : 'Open in Google Maps'}
           </a>
         </div>
       `,
@@ -207,7 +233,7 @@ export class Peta implements AfterViewInit, OnDestroy {
     if (visible.length > 0 && !visible.some((d) => d.id === this.selectedMapId())) {
       this.selectedMapId.set(visible[0].id);
     }
-    this.initOrRefreshMap();
+    void this.initOrRefreshMap();
   }
 
   setMapCategory(cat: string): void {
@@ -216,18 +242,19 @@ export class Peta implements AfterViewInit, OnDestroy {
     if (visible.length > 0 && !visible.some((d) => d.id === this.selectedMapId())) {
       this.selectedMapId.set(visible[0].id);
     }
-    this.initOrRefreshMap();
+    void this.initOrRefreshMap();
   }
 
   selectMapLocation(id: number): void {
     this.selectedMapId.set(id);
-    this.initOrRefreshMap();
+    void this.initOrRefreshMap();
   }
 
   resetMapView(): void {
     this.mapCategory.set('all');
     this.mapSearchQuery.set('');
-    this.selectedMapId.set(1);
-    this.initOrRefreshMap();
+    const firstId = this.wisata.destinasiPublik()[0]?.id ?? 1;
+    this.selectedMapId.set(firstId);
+    void this.initOrRefreshMap();
   }
 }

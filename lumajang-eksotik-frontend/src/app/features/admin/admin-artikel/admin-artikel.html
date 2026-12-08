@@ -1,0 +1,438 @@
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="font-poppins text-2xl font-bold text-hijau-tua">Kelola Artikel Wisata</h1>
+    <p class="text-sm text-gray-500 mt-1">Atur berita, kategori topik, status tayang, dan konten artikel Lumajang Eksotik.</p>
+  </div>
+  <button
+    type="button"
+    (click)="bukaModalTambah()"
+    class="bg-hijau hover:bg-hijau-tua text-white font-semibold px-5 py-2.5 rounded-xl transition shadow-sm cursor-pointer"
+  >
+    + Tambah Artikel
+  </button>
+</div>
+
+<!-- Notifikasi Status Tayang (Publik / Draft) -->
+@if (pesanNotif(); as notif) {
+  <div
+    [class]="
+      notif.tipe === 'Publik'
+        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+        : 'bg-amber-50 border-amber-200 text-amber-800'
+    "
+    class="mt-4 p-3.5 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3"
+  >
+    <div class="flex items-center gap-2.5">
+      <span>{{ notif.tipe === 'Publik' ? '🟢' : '🟡' }}</span>
+      <span>{{ notif.teks }}</span>
+    </div>
+    <button
+      type="button"
+      (click)="pesanNotif.set(null)"
+      class="text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer"
+    >
+      ✕
+    </button>
+  </div>
+}
+
+<!-- Bar Pencarian & Filter -->
+<div
+  class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mt-6 flex flex-col sm:flex-row gap-4"
+>
+  <input
+    type="text"
+    placeholder="Cari judul, kategori topik, status, atau ringkasan artikel..."
+    (input)="kataKunci.set($any($event.target).value)"
+    class="flex-1 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-hijau"
+  />
+  <select
+    (change)="filterTopik.set($any($event.target).value)"
+    class="border border-gray-200 rounded-xl px-4 py-2 text-sm bg-white focus:outline-none focus:border-hijau"
+  >
+    <option value="Semua">Semua Kategori Topik</option>
+    @for (topik of daftarTopik(); track topik) {
+      <option [value]="topik">{{ topik }}</option>
+    }
+  </select>
+</div>
+
+@if (pesanError() && !modalTerbuka()) {
+  <div
+    class="mt-4 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2"
+  >
+    <span>⚠️</span>
+    <span>{{ pesanError() }}</span>
+  </div>
+}
+
+<!-- Tabel Data -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 mt-6 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-gray-100 text-xs uppercase text-gray-400 bg-gray-50/50">
+          <th class="py-3.5 px-6">Artikel</th>
+          <th class="py-3.5 px-6">Kategori Topik</th>
+          <th class="py-3.5 px-6">Tanggal Terbit</th>
+          <th class="py-3.5 px-6">Ringkasan</th>
+          <th class="py-3.5 px-6">Status</th>
+          <th class="py-3.5 px-6 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 text-sm">
+        @for (item of artikelTersaring(); track item.id) {
+          <tr class="hover:bg-gray-50/70 transition">
+            <td class="py-4 px-6 flex items-center gap-3">
+              <img
+                [src]="item.image"
+                [alt]="item.titleId"
+                class="w-12 h-12 rounded-xl object-cover bg-gray-100 border border-gray-200 shrink-0"
+              />
+              <div>
+                <div class="font-bold text-hijau-tua">{{ item.titleId }}</div>
+                <div class="text-xs text-gray-400">{{ item.titleEn || '-' }}</div>
+              </div>
+            </td>
+            <td class="py-4 px-6 whitespace-nowrap">
+              <span
+                class="bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-semibold rounded-full"
+              >
+                {{ item.dateEn || 'Wisata Alam' }}
+              </span>
+            </td>
+            <td class="py-4 px-6 text-xs text-gray-500 font-mono whitespace-nowrap">
+              {{ item.dateId }}
+            </td>
+            <td class="py-4 px-6 text-gray-600 max-w-md">
+              <p class="line-clamp-2">{{ item.summaryId }}</p>
+            </td>
+            <td class="py-4 px-6 whitespace-nowrap">
+              <span
+                [class]="
+                  (item.status ?? 'Publik') === 'Publik'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-amber-50 text-amber-700'
+                "
+                class="px-2.5 py-1 text-xs font-semibold rounded-full"
+              >
+                {{ item.status ?? 'Publik' }}
+              </span>
+            </td>
+            <td class="py-4 px-6 text-right space-x-3 whitespace-nowrap">
+              <button
+                type="button"
+                (click)="bukaModalEdit(item)"
+                class="text-hijau hover:underline font-semibold cursor-pointer"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                (click)="hapusArtikel(item.id, item.titleId)"
+                class="text-red-500 hover:underline font-semibold cursor-pointer"
+              >
+                Hapus
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="py-10 text-center text-gray-400">
+              {{
+                sedangMemuat()
+                  ? 'Memuat data artikel...'
+                  : 'Tidak ada artikel yang sesuai dengan pencarian.'
+              }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Form Tambah / Edit -->
+@if (modalTerbuka()) {
+  <div
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4"
+  >
+    <div
+      class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden"
+    >
+      <!-- Header Modal -->
+      <div
+        class="px-6 py-5 bg-gradient-to-r from-hijau-tua to-hijau text-white flex justify-between items-center shrink-0"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl backdrop-blur-md"
+          >
+            {{ idEdit() ? '✏️' : '📰' }}
+          </div>
+          <div>
+            <h2 class="font-poppins text-lg font-bold leading-tight">
+              {{ idEdit() ? 'Edit Data Artikel' : 'Tambah Artikel Wisata Baru' }}
+            </h2>
+            <p class="text-xs text-white/80 mt-0.5">
+              Lengkapi seluruh kolom bertanda wajib (*) sebelum menyimpan.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="tutupModal()"
+          class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Body Form -->
+      <form
+        [formGroup]="formArtikel"
+        (ngSubmit)="simpanArtikel()"
+        class="p-6 overflow-y-auto space-y-5"
+      >
+        @if (pesanError()) {
+          <div
+            class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2"
+          >
+            <span>⚠️</span>
+            <span>{{ pesanError() }}</span>
+          </div>
+        }
+
+        <!-- Seksi 1: Informasi Utama -->
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-100 space-y-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-hijau">
+            1. Informasi Utama
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Judul Artikel (ID) <span class="text-red-500">*</span>
+              </label>
+              <input
+                formControlName="titleId"
+                type="text"
+                placeholder="Contoh: Pesona Air Terjun Tumpak Sewu"
+                [class.border-red-400]="f.titleId.touched && f.titleId.invalid"
+                [class.bg-red-50/40]="f.titleId.touched && f.titleId.invalid"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+              @if (f.titleId.touched && f.titleId.invalid) {
+                <p class="text-xs text-red-600 mt-1">⚠ Judul artikel minimal 2 karakter.</p>
+              }
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Judul Artikel (EN)
+              </label>
+              <input
+                formControlName="titleEn"
+                type="text"
+                placeholder="Opsional (otomatis disamakan jika kosong)"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Kategori Topik Artikel <span class="text-red-500">*</span>
+              </label>
+              <input
+                formControlName="dateEn"
+                type="text"
+                list="daftar-topik-artikel"
+                placeholder="Contoh: Tour Guide, Wisata Alam"
+                [class.border-red-400]="f.dateEn.touched && f.dateEn.invalid"
+                [class.bg-red-50/40]="f.dateEn.touched && f.dateEn.invalid"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+              <datalist id="daftar-topik-artikel">
+                <option value="Wisata Alam"></option>
+                <option value="Tour Guide"></option>
+                <option value="Kuliner & Budaya"></option>
+                <option value="Info Perjalanan"></option>
+              </datalist>
+              @if (f.dateEn.touched && f.dateEn.invalid) {
+                <p class="text-xs text-red-600 mt-1">⚠ Kategori topik artikel wajib diisi.</p>
+              }
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Tanggal Terbit <span class="text-red-500">*</span>
+              </label>
+              <input
+                formControlName="dateId"
+                type="date"
+                (click)="$any($event.target).showPicker?.()"
+                [class.border-red-400]="f.dateId.touched && f.dateId.invalid"
+                [class.bg-red-50/40]="f.dateId.touched && f.dateId.invalid"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-hijau transition cursor-pointer"
+              />
+              @if (f.dateId.touched && f.dateId.invalid) {
+                <p class="text-xs text-red-600 mt-1">⚠ Tanggal terbit wajib diisi.</p>
+              }
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Status Tayang
+              </label>
+              <select
+                formControlName="status"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              >
+                <option value="Publik">🟢 Publik (Tampil)</option>
+                <option value="Draft">🟡 Draft (Sembunyi)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seksi 2: Foto & Ringkasan -->
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-100 space-y-4">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-hijau">
+              2. Foto &amp; Ringkasan Artikel
+            </span>
+            <span class="text-[11px] text-gray-400">Lumajang Eksotik</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-4 items-start">
+            <div class="flex-1 w-full">
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                URL Gambar Utama <span class="text-red-500">*</span>
+              </label>
+              <input
+                formControlName="image"
+                type="text"
+                placeholder="https://images.unsplash.com/... atau /assets/..."
+                [class.border-red-400]="f.image.touched && f.image.invalid"
+                [class.bg-red-50/40]="f.image.touched && f.image.invalid"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+              @if (f.image.touched && f.image.invalid) {
+                <p class="text-xs text-red-600 mt-1">⚠ URL gambar utama wajib diisi.</p>
+              }
+            </div>
+
+            <div
+              class="w-full sm:w-28 h-20 rounded-xl border border-dashed border-gray-300 bg-white overflow-hidden flex items-center justify-center shrink-0"
+            >
+              @if (f.image.value) {
+                <img [src]="f.image.value" alt="Preview" class="w-full h-full object-cover" />
+              } @else {
+                <span class="text-[11px] text-gray-400 text-center px-2">Pratinjau Foto</span>
+              }
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-semibold text-gray-700">
+                Ringkasan Artikel (ID) <span class="text-red-500">*</span>
+              </label>
+              <span class="text-xs text-gray-400">{{ f.summaryId.value.length }} karakter</span>
+            </div>
+            <textarea
+              formControlName="summaryId"
+              rows="2"
+              placeholder="Tuliskan ringkasan singkat isi artikel..."
+              [class.border-red-400]="f.summaryId.touched && f.summaryId.invalid"
+              [class.bg-red-50/40]="f.summaryId.touched && f.summaryId.invalid"
+              class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+            ></textarea>
+            @if (f.summaryId.touched && f.summaryId.invalid) {
+              <p class="text-xs text-red-600 mt-1">⚠ Ringkasan artikel wajib diisi.</p>
+            }
+          </div>
+        </div>
+
+        <!-- Seksi 3: Isi Konten Lengkap -->
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-100 space-y-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-hijau">
+            3. Isi Konten Artikel
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-semibold text-gray-700">
+                Konten Lengkap (ID) <span class="text-red-500">*</span>
+              </label>
+              <span class="text-xs text-gray-400">{{ f.bodyId.value.length }} karakter</span>
+            </div>
+            <textarea
+              formControlName="bodyId"
+              rows="4"
+              placeholder="Tuliskan isi lengkap artikel wisata, informasi tour guide, atau berita menarik..."
+              [class.border-red-400]="f.bodyId.touched && f.bodyId.invalid"
+              [class.bg-red-50/40]="f.bodyId.touched && f.bodyId.invalid"
+              class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+            ></textarea>
+            @if (f.bodyId.touched && f.bodyId.invalid) {
+              <p class="text-xs text-red-600 mt-1">⚠ Isi konten artikel wajib diisi.</p>
+            }
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Ringkasan (EN)
+              </label>
+              <textarea
+                formControlName="summaryEn"
+                rows="2"
+                placeholder="Opsional (otomatis disamakan jika kosong)"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              ></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Konten Lengkap (EN)
+              </label>
+              <textarea
+                formControlName="bodyEn"
+                rows="2"
+                placeholder="Opsional (otomatis disamakan jika kosong)"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Tombol Aksi -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+          <button
+            type="button"
+            (click)="tutupModal()"
+            [disabled]="sedangMenyimpan()"
+            class="px-5 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 disabled:opacity-50 text-sm font-semibold text-gray-600 transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            [disabled]="sedangMenyimpan()"
+            class="px-6 py-2.5 rounded-xl bg-hijau hover:bg-hijau-tua disabled:opacity-60 text-white text-sm font-semibold shadow-md shadow-hijau/20 transition cursor-pointer"
+          >
+            {{
+              sedangMenyimpan()
+                ? 'Menyimpan...'
+                : idEdit()
+                  ? 'Simpan Perubahan'
+                  : 'Simpan Artikel'
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
