@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { WisataService } from '../../../services/wisata';
 
 export type StatusTayangArtikel = 'Publik' | 'Draft';
 
@@ -26,7 +27,7 @@ export function ekstrakStatusArtikel(bodyEn?: string): StatusTayangArtikel {
 }
 
 export function bersihkanBodyEnArtikel(bodyEn?: string): string {
-  return (bodyEn ?? '').replace(/^\s*\[STATUS\s*:\s*(DRAFT\vert{}PUBLIK)\]\s*/i, '').trim();
+  return (bodyEn ?? '').replace(/^\s*\[STATUS\s*:\s*(DRAFT|PUBLIK)\]\s*/i, '').trim();
 }
 
 export function gabungkanBodyEnDenganStatus(
@@ -47,6 +48,7 @@ export function gabungkanBodyEnDenganStatus(
 export class AdminArtikel implements OnInit {
   private http = inject(HttpClient);
   private fb = inject(FormBuilder);
+  private wisata = inject(WisataService);
   private readonly apiUrl = 'http://localhost:8080/api/artikel';
 
   kataKunci = signal('');
@@ -118,8 +120,8 @@ export class AdminArtikel implements OnInit {
     const aksi = isEdit ? 'diperbarui' : 'disimpan';
     const teks =
       status === 'Draft'
-        ? `Artikel "${judul}" berhasil ${aksi} sebagai DRAFT (disembunyikan dari Beranda).`
-        : `Artikel "${judul}" berhasil ${aksi} sebagai PUBLIK (ditampilkan di Beranda).`;
+        ? `Artikel "${judul}" berhasil ${aksi} sebagai DRAFT (disembunyikan dari Beranda & Panduan).`
+        : `Artikel "${judul}" berhasil ${aksi} sebagai PUBLIK (ditampilkan di Beranda & Panduan).`;
 
     this.pesanNotif.set({ tipe: status, teks });
   }
@@ -138,13 +140,25 @@ export class AdminArtikel implements OnInit {
         params = params.set('q', q);
       }
 
-      const data = await firstValueFrom(
-        this.http.get<ArtikelItem[]>(this.apiUrl, { params }),
-      );
-      const normalisasi = (Array.isArray(data) ? data : []).map((item) => ({
-        ...item,
-        status: ekstrakStatusArtikel(item.bodyEn),
-      }));
+      const data = await firstValueFrom(this.http.get<any[]>(this.apiUrl, { params }));
+      const normalisasi: ArtikelItem[] = (Array.isArray(data) ? data : []).map((item) => {
+        const bodyEn = String(item.bodyEn ?? item.body_en ?? '');
+        const dateEn = String(item.dateEn ?? item.date_en ?? 'Wisata Alam').trim() || 'Wisata Alam';
+        return {
+          id: Number(item.id ?? 0),
+          titleId: String(item.titleId ?? item.title_id ?? ''),
+          titleEn: String(item.titleEn ?? item.title_en ?? ''),
+          dateId: String(item.dateId ?? item.date_id ?? this.tanggalHariIni()),
+          dateEn,
+          image: String(item.image ?? ''),
+          summaryId: String(item.summaryId ?? item.summary_id ?? ''),
+          summaryEn: String(item.summaryEn ?? item.summary_en ?? ''),
+          bodyId: String(item.bodyId ?? item.body_id ?? ''),
+          bodyEn,
+          status: ekstrakStatusArtikel(bodyEn),
+        };
+      });
+
       this.daftarArtikel.set(normalisasi);
     } catch (err) {
       this.daftarArtikel.set([]);
@@ -219,32 +233,39 @@ export class AdminArtikel implements OnInit {
 
     const raw = this.formArtikel.getRawValue();
     const statusTerpilih: StatusTayangArtikel = raw.status === 'Draft' ? 'Draft' : 'Publik';
+    const bodyEnGabungan = gabungkanBodyEnDenganStatus(raw.bodyEn, raw.bodyId, statusTerpilih);
 
     const payload = {
       titleId: raw.titleId.trim(),
+      title_id: raw.titleId.trim(),
       titleEn: raw.titleEn.trim() || raw.titleId.trim(),
+      title_en: raw.titleEn.trim() || raw.titleId.trim(),
       dateId: raw.dateId.trim(),
+      date_id: raw.dateId.trim(),
       dateEn: raw.dateEn.trim(),
+      date_en: raw.dateEn.trim(),
       image: raw.image.trim(),
       summaryId: raw.summaryId.trim(),
+      summary_id: raw.summaryId.trim(),
       summaryEn: raw.summaryEn.trim() || raw.summaryId.trim(),
+      summary_en: raw.summaryEn.trim() || raw.summaryId.trim(),
       bodyId: raw.bodyId.trim(),
-      bodyEn: gabungkanBodyEnDenganStatus(raw.bodyEn, raw.bodyId, statusTerpilih),
+      body_id: raw.bodyId.trim(),
+      bodyEn: bodyEnGabungan,
+      body_en: bodyEnGabungan,
+      status: statusTerpilih,
     };
 
     try {
       const editId = this.idEdit();
       if (editId !== null) {
-        await firstValueFrom(
-          this.http.put<ArtikelItem>(`${this.apiUrl}/${editId}`, payload),
-        );
+        await firstValueFrom(this.http.put<ArtikelItem>(`${this.apiUrl}/${editId}`, payload));
       } else {
-        await firstValueFrom(
-          this.http.post<ArtikelItem>(this.apiUrl, payload),
-        );
+        await firstValueFrom(this.http.post<ArtikelItem>(this.apiUrl, payload));
       }
 
       await this.muatArtikel();
+      this.wisata.loadAllPublicData();
       this.tutupModal();
       this.tampilkanNotifStatus(statusTerpilih, payload.titleId, editId !== null);
     } catch (err) {
@@ -259,6 +280,7 @@ export class AdminArtikel implements OnInit {
     try {
       await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
       await this.muatArtikel();
+      this.wisata.loadAllPublicData();
       this.pesanNotif.set({
         tipe: 'Draft',
         teks: `Artikel "${judul}" berhasil dihapus.`,

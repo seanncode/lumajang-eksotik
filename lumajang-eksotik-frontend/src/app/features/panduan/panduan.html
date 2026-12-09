@@ -1,261 +1,240 @@
-<section class="page-view max-w-6xl mx-auto px-4 sm:px-6 pt-28 pb-20">
-  <!-- ========================================================= -->
-  <!-- BAGIAN 1: HEADER PANDUAN & CARD PANDUAN                   -->
-  <!-- ========================================================= -->
-  <div class="mb-8">
-    <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
-      {{ theme.lang() === 'id' ? 'Panduan Perjalanan' : 'Travel Guides' }}
-    </span>
-    <h1 class="font-display font-extrabold text-3xl sm:text-4xl">
-      {{ theme.lang() === 'id' ? 'Panduan Wisata Lumajang' : 'Lumajang Travel Guides' }}
-    </h1>
-    <p class="text-sm theme-text-secondary mt-1.5 max-w-2xl">
-      {{
-        theme.lang() === 'id'
-          ? 'Informasi rute akses, estimasi biaya perjalanan, dan tips sebelum menjelajahi destinasi di Lumajang.'
-          : 'Access route information, travel budget estimates, and tips before exploring Lumajang.'
-      }}
-    </p>
-  </div>
+<section class="page-view semeru-page-bg pt-24 sm:pt-28 pb-16">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
+    <!-- Header Halaman -->
+    <div class="space-y-1.5">
+      <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold">
+        {{ theme.lang() === 'id' ? 'Panduan & Artikel' : 'Guides & Articles' }}
+      </span>
+      <h1 class="font-display font-extrabold text-3xl sm:text-4xl">
+        {{
+          theme.lang() === 'id'
+            ? 'Cerita & Panduan Wisata Lumajang'
+            : 'Lumajang Travel Stories & Guides'
+        }}
+      </h1>
+    </div>
 
-  <!-- Grid Card Panduan (Data dari Tabel Panduan Backend) -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-    @if (sedangMemuatPanduan()) {
-      <div class="col-span-full text-center py-12 text-sm theme-text-secondary">
-        {{ theme.lang() === 'id' ? 'Memuat panduan wisata...' : 'Loading travel guides...' }}
-      </div>
-    } @else {
-      @for (item of daftarPanduan(); track item.id) {
-        <article
-          class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
-        >
-          <div>
-            <div class="relative h-48 overflow-hidden">
-              <img
-                [src]="item.gambar"
-                [alt]="theme.lang() === 'id' ? item.judulId : item.judulEn"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div class="p-5 space-y-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="theme-badge inline-block px-2.5 py-1 text-xs font-semibold rounded-full"
-                >
-                  {{ theme.lang() === 'id' ? item.badgeId : item.badgeEn }}
-                </span>
-                @if (item.estimasiBiaya) {
+    <!-- Bagian 1: Panduan Perjalanan -->
+    <div class="space-y-3.5">
+      <h2 class="font-display font-bold text-lg sm:text-xl">
+        {{ theme.lang() === 'id' ? 'Panduan Perjalanan' : 'Travel Guides' }}
+      </h2>
+
+      @if (sedangMemuatPanduan()) {
+        <div class="py-4 text-sm theme-text-secondary">
+          {{ theme.lang() === 'id' ? 'Memuat panduan wisata...' : 'Loading travel guides...' }}
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          @for (item of daftarPanduan(); track item.tipe + '-' + item.id) {
+            <article
+              class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+            >
+              <div>
+                <div class="relative h-52 overflow-hidden">
+                  <img
+                    [src]="item.gambar"
+                    [alt]="theme.lang() === 'id' ? item.judulId : item.judulEn"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+                <div class="p-5 space-y-2.5">
                   <span
-                    class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700"
+                    class="inline-block bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-semibold rounded-full"
                   >
-                    {{ item.estimasiBiaya }}
+                    {{ theme.lang() === 'id' ? item.badgeId : item.badgeEn }}
                   </span>
-                }
+                  <h3 class="font-display font-bold text-lg leading-snug">
+                    {{ theme.lang() === 'id' ? item.judulId : item.judulEn }}
+                  </h3>
+                  <p class="text-sm theme-text-secondary line-clamp-3 leading-relaxed">
+                    {{ theme.lang() === 'id' ? item.ringkasanId : item.ringkasanEn }}
+                  </p>
+                </div>
               </div>
 
-              <h2 class="font-display font-bold text-lg leading-snug">
-                {{ theme.lang() === 'id' ? item.judulId : item.judulEn }}
-              </h2>
+              <div class="px-5 pb-5">
+                <button
+                  type="button"
+                  (click)="bukaKonten(item)"
+                  class="ios-btn w-full py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>{{ theme.lang() === 'id' ? 'Baca Panduan' : 'Read Guide' }}</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <div class="col-span-full py-3 text-sm theme-text-secondary">
+              {{
+                theme.lang() === 'id'
+                  ? 'Belum ada panduan publik yang tersedia.'
+                  : 'No published guides available.'
+              }}
+            </div>
+          }
+        </div>
+      }
+    </div>
 
-              <p class="text-sm theme-text-secondary line-clamp-3 leading-relaxed">
-                {{ theme.lang() === 'id' ? item.ringkasanId : item.ringkasanEn }}
-              </p>
+    <!-- Bagian 2: Artikel & Cerita Wisata -->
+    <div class="space-y-3.5">
+      <h2 class="font-display font-bold text-lg sm:text-xl">
+        {{ theme.lang() === 'id' ? 'Artikel & Cerita Wisata' : 'Travel Articles & Stories' }}
+      </h2>
 
-              @if (item.titikBerangkat || item.estimasiWaktu) {
-                <div class="pt-1 text-xs theme-text-secondary space-y-0.5">
-                  @if (item.titikBerangkat) {
-                    <div>📍 {{ item.titikBerangkat }}</div>
-                  }
-                  @if (item.estimasiWaktu) {
-                    <div>🕒 {{ item.estimasiWaktu }}</div>
-                  }
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        @for (art of daftarArtikel; track art.tipe + '-' + art.id) {
+          <article
+            class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
+          >
+            <div>
+              <div class="relative h-52 overflow-hidden">
+                <img
+                  [src]="art.gambar"
+                  [alt]="theme.lang() === 'id' ? art.judulId : art.judulEn"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
+              <div class="p-5 space-y-2.5">
+                <span
+                  class="inline-block bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-semibold rounded-full"
+                >
+                  {{ theme.lang() === 'id' ? art.badgeId : art.badgeEn }}
+                </span>
+                <h3 class="font-display font-bold text-lg leading-snug">
+                  {{ theme.lang() === 'id' ? art.judulId : art.judulEn }}
+                </h3>
+                <p class="text-sm theme-text-secondary line-clamp-3 leading-relaxed">
+                  {{ theme.lang() === 'id' ? art.ringkasanId : art.ringkasanEn }}
+                </p>
+              </div>
+            </div>
+
+            <div class="px-5 pb-5">
+              <button
+                type="button"
+                (click)="bukaKonten(art)"
+                class="ios-btn w-full py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>{{ theme.lang() === 'id' ? 'Baca Artikel' : 'Read Article' }}</span>
+                <span>→</span>
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <div class="col-span-full py-3 text-sm theme-text-secondary">
+            {{
+              theme.lang() === 'id'
+                ? 'Belum ada artikel publik yang tersedia.'
+                : 'No published articles available.'
+            }}
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Modal Detail Panduan / Artikel -->
+    @if (kontenTerpilih(); as detail) {
+      <div
+        class="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
+        (click)="tutupKonten()"
+      >
+        <div
+          class="theme-surface max-w-2xl w-full max-h-[88vh] overflow-y-auto rounded-3xl border shadow-2xl p-6 space-y-4"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <span
+                class="inline-block bg-blue-50 text-blue-700 px-2.5 py-1 text-xs font-semibold rounded-full mb-2"
+              >
+                {{ theme.lang() === 'id' ? detail.badgeId : detail.badgeEn }}
+              </span>
+              <h3 class="font-display font-bold text-2xl">
+                {{ theme.lang() === 'id' ? detail.judulId : detail.judulEn }}
+              </h3>
+            </div>
+            <button
+              type="button"
+              (click)="tutupKonten()"
+              class="ios-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+
+          @if (detail.gambar) {
+            <img
+              [src]="detail.gambar"
+              [alt]="theme.lang() === 'id' ? detail.judulId : detail.judulEn"
+              class="w-full h-60 object-cover rounded-2xl"
+            />
+          }
+
+          @if (
+            detail.estimasiBiaya ||
+            detail.estimasiWaktu ||
+            detail.titikBerangkat ||
+            detail.transportasi
+          ) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-sky-50/80 p-4 rounded-2xl">
+              @if (detail.titikBerangkat) {
+                <div>
+                  <span class="font-semibold text-slate-700">
+                    {{ theme.lang() === 'id' ? 'Titik Berangkat:' : 'Departure Point:' }}
+                  </span>
+                  <span class="text-slate-600 ml-1">{{ detail.titikBerangkat }}</span>
+                </div>
+              }
+              @if (detail.estimasiWaktu) {
+                <div>
+                  <span class="font-semibold text-slate-700">
+                    {{ theme.lang() === 'id' ? 'Estimasi Waktu:' : 'Estimated Time:' }}
+                  </span>
+                  <span class="text-slate-600 ml-1">{{ detail.estimasiWaktu }}</span>
+                </div>
+              }
+              @if (detail.transportasi) {
+                <div>
+                  <span class="font-semibold text-slate-700">
+                    {{ theme.lang() === 'id' ? 'Transportasi:' : 'Transportation:' }}
+                  </span>
+                  <span class="text-slate-600 ml-1">{{ detail.transportasi }}</span>
+                </div>
+              }
+              @if (detail.estimasiBiaya) {
+                <div>
+                  <span class="font-semibold text-slate-700">
+                    {{ theme.lang() === 'id' ? 'Estimasi Biaya:' : 'Estimated Cost:' }}
+                  </span>
+                  <span class="text-slate-600 ml-1">{{ detail.estimasiBiaya }}</span>
                 </div>
               }
             </div>
-          </div>
+          }
 
-          <div class="px-5 pb-5">
-            <button
-              type="button"
-              (click)="bukaKonten(item)"
-              class="ios-btn w-full py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>{{ theme.lang() === 'id' ? 'Lihat Panduan' : 'View Guide' }}</span>
-              <span>→</span>
-            </button>
-          </div>
-        </article>
-      } @empty {
-        <div class="col-span-full text-center py-12 theme-text-secondary">
-          {{
-            theme.lang() === 'id'
-              ? 'Belum ada panduan wisata yang dipublikasikan.'
-              : 'No published travel guides available.'
-          }}
+          <p class="text-sm leading-relaxed whitespace-pre-line">
+            {{ theme.lang() === 'id' ? detail.isiId : detail.isiEn }}
+          </p>
+
+          @if (detail.destinasiId) {
+            <div class="pt-2">
+              <button
+                type="button"
+                (click)="bukaDetailDestinasi(detail.destinasiId!)"
+                class="ios-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold cursor-pointer"
+              >
+                {{
+                  theme.lang() === 'id'
+                    ? 'Lihat Destinasi Terkait ↗'
+                    : 'View Related Destination ↗'
+                }}
+              </button>
+            </div>
+          }
         </div>
-      }
+      </div>
     }
   </div>
-
-  <!-- ========================================================= -->
-  <!-- BAGIAN 2: HEADER ARTIKEL & CARD ARTIKEL                   -->
-  <!-- ========================================================= -->
-  <div class="pt-10 border-t">
-    <div class="mb-8">
-      <span class="theme-badge inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2">
-        {{ theme.lang() === 'id' ? 'Artikel & Cerita' : 'Articles & Stories' }}
-      </span>
-      <h2 class="font-display font-extrabold text-2xl sm:text-3xl">
-        {{ theme.lang() === 'id' ? 'Cerita & Artikel Wisata' : 'Travel Stories & Articles' }}
-      </h2>
-    </div>
-
-    <!-- Grid Card Artikel -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      @for (art of daftarArtikel; track art.id) {
-        <article
-          class="group theme-surface rounded-3xl overflow-hidden border shadow-sm hover:shadow-xl transition-all flex flex-col justify-between"
-        >
-          <div>
-            <div class="relative h-52 overflow-hidden">
-              <img
-                [src]="art.gambar"
-                [alt]="theme.lang() === 'id' ? art.judulId : art.judulEn"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-            <div class="p-5 space-y-2.5">
-              <span class="theme-badge inline-block px-2.5 py-1 text-xs font-semibold rounded-full">
-                {{ theme.lang() === 'id' ? art.badgeId : art.badgeEn }}
-              </span>
-              <h3 class="font-display font-bold text-lg leading-snug">
-                {{ theme.lang() === 'id' ? art.judulId : art.judulEn }}
-              </h3>
-              <p class="text-sm theme-text-secondary line-clamp-3 leading-relaxed">
-                {{ theme.lang() === 'id' ? art.ringkasanId : art.ringkasanEn }}
-              </p>
-            </div>
-          </div>
-
-          <div class="px-5 pb-5">
-            <button
-              type="button"
-              (click)="bukaKonten(art)"
-              class="ios-btn w-full py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <span>{{ theme.lang() === 'id' ? 'Baca Artikel' : 'Read Article' }}</span>
-              <span>→</span>
-            </button>
-          </div>
-        </article>
-      } @empty {
-        <div class="col-span-full text-center py-12 theme-text-secondary">
-          {{
-            theme.lang() === 'id'
-              ? 'Belum ada artikel publik yang tersedia.'
-              : 'No published articles available.'
-          }}
-        </div>
-      }
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL BACA PANDUAN / ARTIKEL                              -->
-  <!-- ========================================================= -->
-  @if (kontenTerpilih(); as detail) {
-    <div
-      class="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
-      (click)="tutupKonten()"
-    >
-      <div
-        class="theme-surface max-w-2xl w-full max-h-[88vh] overflow-y-auto rounded-3xl border shadow-2xl p-6 space-y-4"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="flex items-start justify-between gap-4">
-          <div>
-            <span
-              class="theme-badge inline-block px-2.5 py-1 text-xs font-semibold rounded-full mb-2"
-            >
-              {{ theme.lang() === 'id' ? detail.badgeId : detail.badgeEn }}
-            </span>
-            <h3 class="font-display font-bold text-2xl">
-              {{ theme.lang() === 'id' ? detail.judulId : detail.judulEn }}
-            </h3>
-          </div>
-          <button
-            type="button"
-            (click)="tutupKonten()"
-            class="ios-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
-          >
-            ✕
-          </button>
-        </div>
-
-        <img
-          [src]="detail.gambar"
-          [alt]="detail.judulId"
-          class="w-full h-60 object-cover rounded-2xl"
-        />
-
-        <!-- Info Rute & Biaya (Otomatis tampil jika diisi pada data Panduan) -->
-        @if (
-          detail.tipe === 'panduan' &&
-          (detail.titikBerangkat ||
-            detail.transportasi ||
-            detail.estimasiBiaya ||
-            detail.estimasiWaktu)
-        ) {
-          <div
-            class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-2xl border bg-black/[0.02] text-xs"
-          >
-            @if (detail.titikBerangkat) {
-              <div>
-                <span class="theme-text-secondary block text-[11px]">Titik Berangkat</span>
-                <strong class="mt-0.5 block">{{ detail.titikBerangkat }}</strong>
-              </div>
-            }
-            @if (detail.transportasi) {
-              <div>
-                <span class="theme-text-secondary block text-[11px]">Transportasi</span>
-                <strong class="mt-0.5 block">{{ detail.transportasi }}</strong>
-              </div>
-            }
-            @if (detail.estimasiBiaya) {
-              <div>
-                <span class="theme-text-secondary block text-[11px]">Estimasi Biaya</span>
-                <strong class="mt-0.5 block">{{ detail.estimasiBiaya }}</strong>
-              </div>
-            }
-            @if (detail.estimasiWaktu) {
-              <div>
-                <span class="theme-text-secondary block text-[11px]">Estimasi Waktu</span>
-                <strong class="mt-0.5 block">{{ detail.estimasiWaktu }}</strong>
-              </div>
-            }
-          </div>
-        }
-
-        <p class="text-sm leading-relaxed whitespace-pre-line">
-          {{ theme.lang() === 'id' ? detail.isiId : detail.isiEn }}
-        </p>
-
-        @if (detail.destinasiId) {
-          <div class="pt-3 border-t flex justify-end">
-            <button
-              type="button"
-              (click)="bukaDetailDestinasi(detail.destinasiId)"
-              class="ios-btn px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-            >
-              {{
-                theme.lang() === 'id'
-                  ? 'Lihat Detail Destinasi Terkait ↗'
-                  : 'View Related Destination ↗'
-              }}
-            </button>
-          </div>
-        }
-      </div>
-    </div>
-  }
 </section>

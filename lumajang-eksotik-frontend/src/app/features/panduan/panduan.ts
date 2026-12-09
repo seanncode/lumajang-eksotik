@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { PanduanApiService, PanduanItem } from '../../services/panduan-api';
-import { WisataService } from '../../services/wisata';
+import { WisataService, isDraftArtikel } from '../../services/wisata';
 import { ThemeService } from '../../services/theme';
 
 export interface KontenPanduanArtikel {
@@ -39,6 +39,7 @@ export class Panduan implements OnInit {
   kontenTerpilih = signal<KontenPanduanArtikel | null>(null);
 
   ngOnInit(): void {
+    this.wisata.loadAllPublicData();
     this.muatPanduanPublik();
   }
 
@@ -46,7 +47,7 @@ export class Panduan implements OnInit {
     this.sedangMemuatPanduan.set(true);
     this.panduanApi.publik().subscribe({
       next: (res) => {
-        this.dataPanduan.set(res);
+        this.dataPanduan.set(Array.isArray(res) ? res : []);
         this.sedangMemuatPanduan.set(false);
       },
       error: (err) => {
@@ -58,46 +59,53 @@ export class Panduan implements OnInit {
 
   daftarPanduan = computed<KontenPanduanArtikel[]>(() =>
     this.dataPanduan()
-      .filter((item) => (item.status ?? 'Publik').toLowerCase() !== 'draft')
-      .map((item): KontenPanduanArtikel => ({
-        id: item.id,
-        tipe: 'panduan',
-        badgeId: item.kategori || 'Panduan Wisata',
-        badgeEn: item.kategori || 'Travel Guide',
-        judulId: item.judul,
-        judulEn: item.judulEn || item.judul,
-        ringkasanId: item.ringkasan,
-        ringkasanEn: item.ringkasanEn || item.ringkasan,
-        isiId: item.konten,
-        isiEn: item.kontenEn || item.konten,
-        gambar: item.gambarUtama,
-        estimasiBiaya: item.estimasiBiaya,
-        estimasiWaktu: item.estimasiWaktu,
-        titikBerangkat: item.titikBerangkat,
-        transportasi: item.transportasi,
-        destinasiId: item.destinasiId,
-      })),
+      .filter((item) => (item.status ?? 'Publik').toString().trim().toLowerCase() !== 'draft')
+      .map(
+        (item): KontenPanduanArtikel => ({
+          id: item.id,
+          tipe: 'panduan',
+          badgeId: item.kategori || 'Panduan Wisata',
+          badgeEn: item.kategori || 'Travel Guide',
+          judulId: item.judul,
+          judulEn: item.judulEn || item.judul,
+          ringkasanId: item.ringkasan,
+          ringkasanEn: item.ringkasanEn || item.ringkasan,
+          isiId: item.konten,
+          isiEn: item.kontenEn || item.konten,
+          gambar: item.gambarUtama,
+          estimasiBiaya: item.estimasiBiaya,
+          estimasiWaktu: item.estimasiWaktu,
+          titikBerangkat: item.titikBerangkat,
+          transportasi: item.transportasi,
+          destinasiId: item.destinasiId,
+        }),
+      ),
   );
 
   get daftarArtikel(): KontenPanduanArtikel[] {
-    return (this.wisata.articlesData ?? [])
-      .filter((art: any) => (art.status ?? '').toLowerCase() !== 'draft')
-      .map((art: any): KontenPanduanArtikel => ({
-        id: art.id,
-        tipe: 'artikel',
-        badgeId: art.kategori ?? art.category ?? 'Wisata Alam',
-        badgeEn: art.dateEn ?? art.date_en ?? art.category ?? 'Nature',
-        judulId: art.title_id ?? art.judul ?? 'Tanpa Judul',
-        judulEn: art.titleEn ?? art.title_en ?? art.title_id ?? 'Untitled',
-        ringkasanId: art.summary_id ?? art.ringkasan ?? '',
-        ringkasanEn: art.summaryEn ?? art.summary_en ?? art.summary_id ?? '',
-        isiId: art.body_id ?? art.isi ?? '',
-        isiEn: art.bodyEn ?? art.body_en ?? art.body_id ?? '',
-        gambar: art.image ?? '',
-      }));
+    const sumber = this.wisata.articlesPublik?.() ?? this.wisata.articlesData ?? [];
+    return sumber
+      .filter((art: any) => !isDraftArtikel(art))
+      .map((art: any): KontenPanduanArtikel => {
+        const topik = String(art.dateEn ?? art.date_en ?? 'Wisata Alam').trim() || 'Wisata Alam';
+        return {
+          id: art.id,
+          tipe: 'artikel',
+          badgeId: topik,
+          badgeEn: topik,
+          judulId: art.titleId ?? art.title_id ?? art.judul ?? 'Tanpa Judul',
+          judulEn: art.titleEn ?? art.title_en ?? art.titleId ?? art.title_id ?? 'Untitled',
+          ringkasanId: art.summaryId ?? art.summary_id ?? art.ringkasan ?? '',
+          ringkasanEn: art.summaryEn ?? art.summary_en ?? art.summaryId ?? art.summary_id ?? '',
+          isiId: art.bodyId ?? art.body_id ?? art.isi ?? '',
+          isiEn: art.bodyEn ?? art.body_en ?? art.bodyId ?? art.body_id ?? '',
+          gambar: art.image ?? '',
+        };
+      });
   }
 
   bukaKonten(item: KontenPanduanArtikel): void {
+    if (item.tipe === 'artikel' && isDraftArtikel(item as any)) return;
     this.kontenTerpilih.set(item);
   }
 

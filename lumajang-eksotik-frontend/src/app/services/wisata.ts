@@ -8,17 +8,27 @@ import {
   LodgingItem,
 } from '../models/wisata';
 
-export type ArtikelPublikItem = ArticleItem & {
+export interface ArtikelPublikItem extends Partial<ArticleItem> {
+  id: number;
   status?: 'Publik' | 'Draft';
-  bodyEn?: string;
-  body_en?: string;
-  dateEn?: string;
-  date_en?: string;
+  titleId?: string;
+  title_id?: string;
   titleEn?: string;
   title_en?: string;
+  summaryId?: string;
+  summary_id?: string;
   summaryEn?: string;
   summary_en?: string;
-};
+  bodyId?: string;
+  body_id?: string;
+  bodyEn?: string;
+  body_en?: string;
+  dateId?: string;
+  date_id?: string;
+  dateEn?: string;
+  date_en?: string;
+  image?: string;
+}
 
 export function ambilBodyEnArtikel(item: Partial<ArtikelPublikItem> | null | undefined): string {
   if (!item) return '';
@@ -32,18 +42,14 @@ export function ambilDateEnArtikel(item: Partial<ArtikelPublikItem> | null | und
 
 export function isDraftArtikel(item: Partial<ArtikelPublikItem> | null | undefined): boolean {
   if (!item) return false;
-  if (
-    String(item.status ?? '')
-      .trim()
-      .toLowerCase() === 'draft'
-  )
-    return true;
-  return /\[STATUS\s*:\s*DRAFT\]/i.test(ambilBodyEnArtikel(item));
+  if (String(item.status ?? '').trim().toLowerCase() === 'draft') return true;
+  const bodyEn = ambilBodyEnArtikel(item);
+  const bodyId = String(item.bodyId ?? item.body_id ?? '');
+  return /\[STATUS\s*:\s*DRAFT\]/i.test(bodyEn) || /\[STATUS\s*:\s*DRAFT\]/i.test(bodyId);
 }
 
 export function bersihkanTagStatusArtikel(teks?: string): string {
   return String(teks ?? '')
-    .replace(/^\s*\[STATUS\s*:\s*(DRAFT|PUBLIK)\]\s*/gi, '')
     .replace(/\[STATUS\s*:\s*(DRAFT|PUBLIK)\]\s*/gi, '')
     .trim();
 }
@@ -95,14 +101,35 @@ export class WisataService {
       .filter((item) => !isDraftArtikel(item))
       .map((item) => {
         const kategori = ambilDateEnArtikel(item) || 'Wisata Alam';
-        const bodyBersih = bersihkanTagStatusArtikel(ambilBodyEnArtikel(item));
+        const titleId = String(item.titleId ?? item.title_id ?? '');
+        const titleEn = String(item.titleEn ?? item.title_en ?? titleId);
+        const summaryId = String(item.summaryId ?? item.summary_id ?? '');
+        const summaryEn = String(item.summaryEn ?? item.summary_en ?? summaryId);
+        const bodyId = bersihkanTagStatusArtikel(String(item.bodyId ?? item.body_id ?? ''));
+        const bodyEn = bersihkanTagStatusArtikel(ambilBodyEnArtikel(item)) || bodyId;
+        const dateId = String(item.dateId ?? item.date_id ?? '');
+
         return {
           ...item,
+          id: Number(item.id ?? 0),
           status: 'Publik' as const,
+          titleId,
+          title_id: titleId,
+          titleEn,
+          title_en: titleEn,
+          summaryId,
+          summary_id: summaryId,
+          summaryEn,
+          summary_en: summaryEn,
+          bodyId,
+          body_id: bodyId,
+          bodyEn,
+          body_en: bodyEn,
+          dateId,
+          date_id: dateId,
           dateEn: kategori,
           date_en: kategori,
-          bodyEn: bodyBersih,
-          body_en: bodyBersih,
+          image: String(item.image ?? ''),
         };
       }),
   );
@@ -137,20 +164,26 @@ export class WisataService {
   loadAllPublicData(): void {
     const cacheBust = new HttpParams().set('_t', String(Date.now()));
 
-    this.http.get<DestinationItem[]>(`${this.apiUrl}/destinasi`, { params: cacheBust }).subscribe({
-      next: (data) => this.destinationsData.set(Array.isArray(data) ? data : []),
-      error: (err) => console.error('Gagal memuat destinasi dari backend:', err),
-    });
+    this.http
+      .get<DestinationItem[]>(`${this.apiUrl}/destinasi`, { params: cacheBust })
+      .subscribe({
+        next: (data) => this.destinationsData.set(Array.isArray(data) ? data : []),
+        error: (err) => console.error('Gagal memuat destinasi dari backend:', err),
+      });
 
-    this.http.get<ArtikelPublikItem[]>(`${this.apiUrl}/artikel`, { params: cacheBust }).subscribe({
-      next: (data) => this.articlesRaw.set(Array.isArray(data) ? data : []),
-      error: (err) => console.error('Gagal memuat artikel:', err),
-    });
+    this.http
+      .get<ArtikelPublikItem[]>(`${this.apiUrl}/artikel`, { params: cacheBust })
+      .subscribe({
+        next: (data) => this.articlesRaw.set(Array.isArray(data) ? data : []),
+        error: (err) => console.error('Gagal memuat artikel:', err),
+      });
 
-    this.http.get<LodgingItem[]>(`${this.apiUrl}/penginapan`, { params: cacheBust }).subscribe({
-      next: (data) => this.lodgingData.set(Array.isArray(data) ? data : []),
-      error: (err) => console.error('Gagal memuat penginapan:', err),
-    });
+    this.http
+      .get<LodgingItem[]>(`${this.apiUrl}/penginapan`, { params: cacheBust })
+      .subscribe({
+        next: (data) => this.lodgingData.set(Array.isArray(data) ? data : []),
+        error: (err) => console.error('Gagal memuat penginapan:', err),
+      });
   }
 
   openDetailModal(id: number): void {
@@ -163,5 +196,20 @@ export class WisataService {
   closeDetailModal(): void {
     this.detailDestinationId.set(null);
     this.modalActiveImage.set('');
+  }
+
+  addDestinationReview(destId: number, author: string, comment: string): void {
+    this.http
+      .post<DestinationReview>(`${this.apiUrl}/destinasi/${destId}/ulasan`, { author, comment })
+      .subscribe({
+        next: (savedReview) => {
+          this.destinationsData.update((list) =>
+            list.map((item) =>
+              item.id === destId ? { ...item, reviews: [savedReview, ...item.reviews] } : item,
+            ),
+          );
+        },
+        error: (err) => console.error('Gagal menyimpan ulasan:', err),
+      });
   }
 }
