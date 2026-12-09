@@ -5,13 +5,14 @@ import org.springframework.web.bind.annotation.*;
 import sean.lumajang_eksotik_backend.dto.ArtikelPublicDTO;
 import sean.lumajang_eksotik_backend.dto.DestinasiPublicDTO;
 import sean.lumajang_eksotik_backend.dto.PenginapanPublicDTO;
-import sean.lumajang_eksotik_backend.entity.Feedback;
+
+import sean.lumajang_eksotik_backend.entity.Panduan;
 import sean.lumajang_eksotik_backend.entity.UlasanDestinasi;
 import sean.lumajang_eksotik_backend.repository.ArtikelRepository;
 import sean.lumajang_eksotik_backend.repository.DestinasiRepository;
-import sean.lumajang_eksotik_backend.repository.FeedbackRepository;
+
+import sean.lumajang_eksotik_backend.repository.PanduanRepository;
 import sean.lumajang_eksotik_backend.repository.PenginapanRepository;
-import sean.lumajang_eksotik_backend.repository.UlasanDestinasiRepository;
 
 import java.util.List;
 import java.util.Map;
@@ -22,22 +23,25 @@ import java.util.Map;
 public class PublikWisataController {
 
     private final DestinasiRepository destinasiRepo;
-    private final UlasanDestinasiRepository ulasanRepo;
+    // private final UlasanDestinasiRepository ulasanRepo;
     private final ArtikelRepository artikelRepo;
     private final PenginapanRepository penginapanRepo;
-    private final FeedbackRepository feedbackRepo;
+
+    private final PanduanRepository panduanRepo;
 
     public PublikWisataController(
             DestinasiRepository destinasiRepo,
-            UlasanDestinasiRepository ulasanRepo,
+            // UlasanDestinasiRepository ulasanRepo,
             ArtikelRepository artikelRepo,
             PenginapanRepository penginapanRepo,
-            FeedbackRepository feedbackRepo) {
+
+            PanduanRepository panduanRepo) {
         this.destinasiRepo = destinasiRepo;
-        this.ulasanRepo = ulasanRepo;
+        // this.ulasanRepo = ulasanRepo;
         this.artikelRepo = artikelRepo;
         this.penginapanRepo = penginapanRepo;
-        this.feedbackRepo = feedbackRepo;
+
+        this.panduanRepo = panduanRepo;
     }
 
     @GetMapping("/destinasi")
@@ -47,25 +51,23 @@ public class PublikWisataController {
                 .toList();
     }
 
-    @PostMapping("/destinasi/{id}/ulasan")
-    public ResponseEntity<DestinasiPublicDTO.ReviewDTO> addUlasan(
-            @PathVariable Long id,
-            @RequestBody Map<String, String> payload) {
-        String author = payload.getOrDefault("author", "").trim();
-        String comment = payload.getOrDefault("comment", "").trim();
-        if (author.isEmpty() || comment.isEmpty()) {
-            return ResponseEntity.badRequest().build();
-        }
+    // @PostMapping("/destinasi/{id}/ulasan")
+    // public ResponseEntity<DestinasiPublicDTO.ReviewDTO> addUlasan(
+    // @PathVariable Long id,
+    // @RequestBody Map<String, String> payload) {
+    // String author = payload.getOrDefault("author", "").trim();
+    // String comment = payload.getOrDefault("comment", "").trim();
+    // if (author.isEmpty() || comment.isEmpty()) {
+    // return ResponseEntity.badRequest().build();
 
-        return destinasiRepo.findById(id).map(dest -> {
-            UlasanDestinasi ulasan = new UlasanDestinasi();
-            ulasan.setAuthor(author);
-            ulasan.setComment(comment);
-            ulasan.setDestinasi(dest);
-            UlasanDestinasi saved = ulasanRepo.save(ulasan);
-            return ResponseEntity.ok(DestinasiPublicDTO.ReviewDTO.from(saved));
-        }).orElse(ResponseEntity.notFound().build());
-    }
+    // return destinasiRepo.findById(id).map(dest -> {
+    // UlasanDestinasi ulasan = new UlasanDestinasi();
+    // ulasan.setAuthor(author);
+    // ulasan.setComment(comment);
+    // ulasan.setDestinasi(dest);
+    // UlasanDestinasi saved = ulasanRepo.save(ulasan);
+    // return ResponseEntity.ok(DestinasiPublicDTO.ReviewDTO.from(saved));
+    // }).orElse(ResponseEntity.notFound().build());
 
     @GetMapping("/artikel")
     public List<ArtikelPublicDTO> getAllArtikel() {
@@ -81,13 +83,18 @@ public class PublikWisataController {
                 .toList();
     }
 
-    @PostMapping("/feedback")
-    public ResponseEntity<Map<String, String>> submitFeedback(@RequestBody Feedback body) {
-        if (body.getName() == null || body.getName().isBlank() ||
-                body.getMessage() == null || body.getMessage().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        feedbackRepo.save(body);
-        return ResponseEntity.ok(Map.of("status", "ok"));
+    // @PostMapping("/feedback")
+    // public ResponseEntity> submitFeedback(@RequestBody Feedback body) {
+    // if (body.getName() == null || body.getName().isBlank() ||
+    // body.getMessage() == null || body.getMessage().isBlank()) {
+    // return ResponseEntity.badRequest().build();
+    // }
+    // feedbackRepo.save(body);
+    // return ResponseEntity.ok(Map.of("status", "ok"));
+    // }
+
+    @GetMapping("/panduan")
+    public List<Panduan> getPanduanPublik() {
+        return panduanRepo.findByStatusIgnoreCaseOrderByIdDesc("Publik");
     }
 }

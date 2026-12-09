@@ -68,15 +68,18 @@ export const routes: Routes = [
       {
         path: 'panduan',
         loadComponent: () =>
-          import('./features/admin/admin-panduan/admin-panduan').then(
-            (m) => m.AdminPanduanComponent,
-          ),
+          import('./features/admin/admin-panduan/admin-panduan').then((m) => m.AdminPanduan),
       },
       {
         path: 'artikel',
         loadComponent: () =>
           import('./features/admin/admin-artikel/admin-artikel').then((m) => m.AdminArtikel),
       },
+      // {
+      //   path: 'pengguna',
+      //   loadComponent: () =>
+      //     import('./features/admin/admin-pengguna/admin-pengguna').then((m) => m.AdminPengguna),
+      // },
       // {
       //   path: 'peta',
       //   loadComponent: () =>

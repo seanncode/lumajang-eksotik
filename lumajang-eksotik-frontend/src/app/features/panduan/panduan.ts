@@ -1,52 +1,114 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, NavigationEnd } from '@angular/router';
-import { filter } from 'rxjs';
+import { PanduanApiService, PanduanItem } from '../../services/panduan-api';
+import { WisataService } from '../../services/wisata';
 import { ThemeService } from '../../services/theme';
-import {
-  WisataService,
-  ArtikelPublikItem,
-  isDraftArtikel,
-} from '../../services/wisata';
+
+export interface KontenPanduanArtikel {
+  id: number;
+  tipe: 'panduan' | 'artikel';
+  badgeId: string;
+  badgeEn: string;
+  judulId: string;
+  judulEn: string;
+  ringkasanId: string;
+  ringkasanEn: string;
+  isiId: string;
+  isiEn: string;
+  gambar: string;
+  estimasiBiaya?: string | null;
+  estimasiWaktu?: string | null;
+  titikBerangkat?: string | null;
+  transportasi?: string | null;
+  destinasiId?: number | null;
+}
 
 @Component({
   selector: 'app-panduan',
   standalone: true,
+  imports: [],
   templateUrl: './panduan.html',
+  styleUrl: './panduan.scss',
 })
 export class Panduan implements OnInit {
-  theme = inject(ThemeService);
+  private panduanApi = inject(PanduanApiService);
   wisata = inject(WisataService);
-  private router = inject(Router);
+  theme = inject(ThemeService);
 
-  artikelTerpilih = signal<ArtikelPublikItem | null>(null);
-
-  /** Hanya artikel berstatus Publik yang muncul di halaman Panduan */
-  daftarArtikelPublik = computed<ArtikelPublikItem[]>(() =>
-    this.wisata.articlesPublik().filter((item) => !isDraftArtikel(item)),
-  );
-
-  constructor() {
-    this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe(() => {
-        this.wisata.loadAllPublicData();
-      });
-  }
+  private dataPanduan = signal<PanduanItem[]>([]);
+  sedangMemuatPanduan = signal<boolean>(true);
+  kontenTerpilih = signal<KontenPanduanArtikel | null>(null);
 
   ngOnInit(): void {
-    this.wisata.loadAllPublicData();
+    this.muatPanduanPublik();
   }
 
-  isDraft(item: Partial<ArtikelPublikItem> | null | undefined): boolean {
-    return isDraftArtikel(item);
+  muatPanduanPublik(): void {
+    this.sedangMemuatPanduan.set(true);
+    this.panduanApi.publik().subscribe({
+      next: (res) => {
+        this.dataPanduan.set(res);
+        this.sedangMemuatPanduan.set(false);
+      },
+      error: (err) => {
+        console.error('Gagal memuat panduan publik:', err);
+        this.sedangMemuatPanduan.set(false);
+      },
+    });
   }
 
-  bukaArtikel(item: ArtikelPublikItem): void {
-    if (isDraftArtikel(item)) return;
-    this.artikelTerpilih.set(item);
+  daftarPanduan = computed<KontenPanduanArtikel[]>(() =>
+    this.dataPanduan()
+      .filter((item) => (item.status ?? 'Publik').toLowerCase() !== 'draft')
+      .map((item): KontenPanduanArtikel => ({
+        id: item.id,
+        tipe: 'panduan',
+        badgeId: item.kategori || 'Panduan Wisata',
+        badgeEn: item.kategori || 'Travel Guide',
+        judulId: item.judul,
+        judulEn: item.judulEn || item.judul,
+        ringkasanId: item.ringkasan,
+        ringkasanEn: item.ringkasanEn || item.ringkasan,
+        isiId: item.konten,
+        isiEn: item.kontenEn || item.konten,
+        gambar: item.gambarUtama,
+        estimasiBiaya: item.estimasiBiaya,
+        estimasiWaktu: item.estimasiWaktu,
+        titikBerangkat: item.titikBerangkat,
+        transportasi: item.transportasi,
+        destinasiId: item.destinasiId,
+      })),
+  );
+
+  get daftarArtikel(): KontenPanduanArtikel[] {
+    return (this.wisata.articlesData ?? [])
+      .filter((art: any) => (art.status ?? '').toLowerCase() !== 'draft')
+      .map((art: any): KontenPanduanArtikel => ({
+        id: art.id,
+        tipe: 'artikel',
+        badgeId: art.kategori ?? art.category ?? 'Wisata Alam',
+        badgeEn: art.dateEn ?? art.date_en ?? art.category ?? 'Nature',
+        judulId: art.title_id ?? art.judul ?? 'Tanpa Judul',
+        judulEn: art.titleEn ?? art.title_en ?? art.title_id ?? 'Untitled',
+        ringkasanId: art.summary_id ?? art.ringkasan ?? '',
+        ringkasanEn: art.summaryEn ?? art.summary_en ?? art.summary_id ?? '',
+        isiId: art.body_id ?? art.isi ?? '',
+        isiEn: art.bodyEn ?? art.body_en ?? art.body_id ?? '',
+        gambar: art.image ?? '',
+      }));
   }
 
-  tutupArtikel(): void {
-    this.artikelTerpilih.set(null);
+  bukaKonten(item: KontenPanduanArtikel): void {
+    this.kontenTerpilih.set(item);
+  }
+
+  tutupKonten(): void {
+    this.kontenTerpilih.set(null);
+  }
+
+  bukaDetailDestinasi(destinasiId: number): void {
+    this.tutupKonten();
+    this.wisata.openDetailModal(destinasiId);
   }
 }
+
+export { Panduan as PanduanComponent };

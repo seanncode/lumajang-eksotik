@@ -1,0 +1,523 @@
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="font-poppins text-2xl font-bold text-hijau-tua">Kelola Panduan Wisata</h1>
+    <p class="text-sm text-gray-500 mt-1">
+      Atur panduan rute akses destinasi, itinerary, dan rekomendasi wisata hemat.
+    </p>
+  </div>
+  <button
+    (click)="bukaModalTambah()"
+    class="bg-hijau hover:bg-hijau-tua text-white font-semibold px-5 py-2.5 rounded-xl transition shadow-sm cursor-pointer"
+  >
+    + Tambah Panduan
+  </button>
+</div>
+
+<!-- Bar Pencarian & Filter -->
+<div
+  class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mt-6 flex flex-col sm:flex-row gap-4"
+>
+  <input
+    type="text"
+    placeholder="Cari judul panduan, titik berangkat, atau ringkasan..."
+    (input)="kataKunci.set($any($event.target).value)"
+    class="flex-1 border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-hijau"
+  />
+  <select
+    (change)="filterKategori.set($any($event.target).value)"
+    class="border border-gray-200 rounded-xl px-4 py-2 text-sm bg-white focus:outline-none focus:border-hijau"
+  >
+    <option value="Semua">Semua Kategori</option>
+    <option value="Rute & Akses">Rute & Akses</option>
+    <option value="Wisata Hemat">Wisata Hemat</option>
+    <option value="Itinerary">Itinerary</option>
+    <option value="Tips Perjalanan">Tips Perjalanan</option>
+  </select>
+</div>
+
+<!-- Tabel Data Panduan -->
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 mt-6 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="border-b border-gray-100 text-xs uppercase text-gray-400 bg-gray-50/50">
+          <th class="py-3.5 px-6">Panduan</th>
+          <th class="py-3.5 px-6">Kategori</th>
+          <th class="py-3.5 px-6">Biaya & Durasi</th>
+          <th class="py-3.5 px-6">Status</th>
+          <th class="py-3.5 px-6 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 text-sm">
+        @if (sedangMemuat()) {
+          <tr>
+            <td colspan="5" class="py-10 text-center text-gray-400">Memuat data panduan...</td>
+          </tr>
+        } @else {
+          @for (item of panduanTersaring(); track item.id) {
+            <tr class="hover:bg-gray-50/70 transition">
+              <td class="py-4 px-6 flex items-center gap-3.5 max-w-md">
+                <img
+                  [src]="item.gambarUtama"
+                  [alt]="item.judul"
+                  class="w-12 h-12 rounded-xl object-cover bg-gray-100 border border-gray-200 shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="font-bold text-hijau-tua truncate">{{ item.judul }}</div>
+                  <div class="text-xs text-gray-400 truncate mt-0.5">
+                    @if (item.titikBerangkat) {
+                      <span>Berangkat: {{ item.titikBerangkat }}</span>
+                    } @else if (item.destinasiId) {
+                      <span>Terkait: {{ namaDestinasiTerkait(item.destinasiId) }}</span>
+                    } @else {
+                      <span>{{ item.ringkasan }}</span>
+                    }
+                  </div>
+                </div>
+              </td>
+
+              <td class="py-4 px-6">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-100 text-gray-700">
+                  {{ item.kategori }}
+                </span>
+              </td>
+
+              <td class="py-4 px-6 text-xs text-gray-600 space-y-0.5">
+                @if (item.estimasiBiaya) {
+                  <div class="font-semibold text-gray-800">{{ item.estimasiBiaya }}</div>
+                }
+                @if (item.estimasiWaktu) {
+                  <div class="text-gray-400">{{ item.estimasiWaktu }}</div>
+                }
+                @if (!item.estimasiBiaya && !item.estimasiWaktu) {
+                  <span class="text-gray-400">-</span>
+                }
+              </td>
+
+              <td class="py-4 px-6">
+                <span
+                  [class]="
+                    item.status === 'Publik'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-amber-50 text-amber-700'
+                  "
+                  class="px-2.5 py-1 text-xs font-semibold rounded-full"
+                >
+                  {{ item.status }}
+                </span>
+              </td>
+
+              <td class="py-4 px-6 text-right space-x-3 whitespace-nowrap">
+                <button
+                  (click)="bukaModalEdit(item)"
+                  class="text-hijau hover:underline font-semibold cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  (click)="hapusPanduan(item.id, item.judul)"
+                  class="text-red-500 hover:underline font-semibold cursor-pointer"
+                >
+                  Hapus
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="py-10 text-center text-gray-400">
+                Belum ada data panduan yang sesuai dengan pencarian.
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Form Tambah / Edit Panduan -->
+@if (modalTerbuka()) {
+  <div
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4"
+  >
+    <div
+      class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden"
+    >
+      <!-- Header Modal -->
+      <div
+        class="px-6 py-5 bg-gradient-to-r from-hijau-tua to-hijau text-white flex justify-between items-center shrink-0"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl backdrop-blur-md"
+          >
+            {{ idEdit() ? '✏️' : '🧭' }}
+          </div>
+          <div>
+            <h2 class="font-poppins text-lg font-bold leading-tight">
+              {{ idEdit() ? 'Edit Panduan Wisata' : 'Tambah Panduan Wisata Baru' }}
+            </h2>
+            <p class="text-xs text-white/80 mt-0.5">
+              Lengkapi kolom bertanda wajib (*) sebelum menyimpan panduan.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="tutupModal()"
+          class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/25 flex items-center justify-center text-white transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Body Form -->
+      <form
+        [formGroup]="formPanduan"
+        (ngSubmit)="simpanPanduan()"
+        class="p-6 overflow-y-auto space-y-5"
+      >
+        <!-- Alert Error Server -->
+        @if (pesanError()) {
+          <div
+            class="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2"
+          >
+            <span>⚠️</span>
+            <span>{{ pesanError() }}</span>
+          </div>
+        }
+
+        <!-- Seksi 1: Informasi Utama -->
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-100 space-y-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-hijau">
+            1. Informasi Utama Panduan
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+              Judul Panduan <span class="text-red-500">*</span>
+            </label>
+            <input
+              formControlName="judul"
+              type="text"
+              placeholder="Contoh: Rute Tercepat ke Tumpak Sewu via Piket Nol / Wisata Hemat Budget Rp 15.000"
+              [class.border-red-400]="f.judul.touched && f.judul.invalid"
+              [class.bg-red-50/40]="f.judul.touched && f.judul.invalid"
+              class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+            />
+            @if (f.judul.touched && f.judul.errors) {
+              <p class="text-xs text-red-600 mt-1">
+                @if (f.judul.errors['required']) {
+                  <span>⚠ Judul panduan wajib diisi.</span>
+                } @else if (f.judul.errors['minlength']) {
+                  <span>⚠ Judul panduan minimal 5 karakter.</span>
+                }
+              </p>
+            }
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-4">
+            <!-- Kategori -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Kategori Panduan <span class="text-red-500">*</span>
+              </label>
+              <select
+                formControlName="kategori"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              >
+                <option value="Rute & Akses">Rute & Akses</option>
+                <option value="Wisata Hemat">Wisata Hemat</option>
+                <option value="Itinerary">Itinerary</option>
+                <option value="Tips Perjalanan">Tips Perjalanan</option>
+              </select>
+            </div>
+
+            <!-- Relasi Destinasi (Opsional) -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Destinasi Terkait (Opsional)
+              </label>
+              <select
+                formControlName="destinasiId"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              >
+                <option [ngValue]="null">-- Umum / Multi-Destinasi --</option>
+                @for (dest of opsiDestinasi(); track dest.id) {
+                  <option [ngValue]="dest.id">{{ dest.nama }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Status Publikasi -->
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Status Tayang
+              </label>
+              <select
+                formControlName="status"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              >
+                <option value="Publik">🟢 Publik (Tampil)</option>
+                <option value="Draft">🟡 Draft (Sembunyi)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seksi 2: Metadata Rute & Estimasi (Opsional) -->
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-100 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-hijau">
+              2. Detail Rute & Estimasi Biaya (Opsional)
+            </span>
+            <span class="text-[11px] text-gray-400"> Kosongkan kolom yang tidak relevan </span>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Titik Berangkat
+              </label>
+              <input
+                formControlName="titikBerangkat"
+                type="text"
+                placeholder="Contoh: Stasiun Klakah / Alun-Alun Lumajang"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Moda Transportasi
+              </label>
+              <input
+                formControlName="transportasi"
+                type="text"
+                placeholder="Contoh: Motor / Mobil Pribadi / Ojek Lokal"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Estimasi Biaya
+              </label>
+              <input
+                formControlName="estimasiBiaya"
+                type="text"
+                placeholder="Contoh: Rp 15.000 / orang"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                Estimasi Waktu
+              </label>
+              <input
+                formControlName="estimasiWaktu"
+                type="text"
+                placeholder="Contoh: ± 1,5 Jam / 1 Hari Penuh"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Seksi 3: Media & Konten Panduan -->
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-100 space-y-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-hijau">
+            3. Foto & Isi Lengkap Panduan
+          </div>
+
+          <!-- URL Gambar + Live Preview -->
+          <div class="flex flex-col sm:flex-row gap-4 items-start">
+            <div class="flex-1 w-full">
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">
+                URL Gambar Utama <span class="text-red-500">*</span>
+              </label>
+              <input
+                formControlName="gambarUtama"
+                type="url"
+                placeholder="https://images.unsplash.com/..."
+                [class.border-red-400]="f.gambarUtama.touched && f.gambarUtama.invalid"
+                [class.bg-red-50/40]="f.gambarUtama.touched && f.gambarUtama.invalid"
+                class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+              />
+              @if (f.gambarUtama.touched && f.gambarUtama.errors) {
+                <p class="text-xs text-red-600 mt-1">
+                  @if (f.gambarUtama.errors['required']) {
+                    <span>⚠ URL gambar utama wajib diisi.</span>
+                  } @else if (f.gambarUtama.errors['pattern']) {
+                    <span>⚠ URL harus diawali dengan http:// atau https://</span>
+                  }
+                </p>
+              }
+            </div>
+
+            <div
+              class="w-full sm:w-28 h-20 rounded-xl border border-dashed border-gray-300 bg-white overflow-hidden flex items-center justify-center shrink-0"
+            >
+              @if (f.gambarUtama.value) {
+                <img [src]="f.gambarUtama.value" alt="Preview" class="w-full h-full object-cover" />
+              } @else {
+                <span class="text-[11px] text-gray-400 text-center px-2">Pratinjau Foto</span>
+              }
+            </div>
+          </div>
+
+          <!-- Ringkasan Singkat -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-semibold text-gray-700">
+                Ringkasan Singkat (Tampil di Card) <span class="text-red-500">*</span>
+              </label>
+              <span
+                [class]="
+                  f.ringkasan.value.length >= 10
+                    ? 'text-emerald-600 font-semibold'
+                    : 'text-amber-600'
+                "
+                class="text-xs"
+              >
+                {{ f.ringkasan.value.length }} / 10 karakter min.
+              </span>
+            </div>
+            <textarea
+              formControlName="ringkasan"
+              rows="2"
+              placeholder="Ringkasan 1-2 kalimat yang menjelaskan isi panduan ini..."
+              [class.border-red-400]="f.ringkasan.touched && f.ringkasan.invalid"
+              [class.bg-red-50/40]="f.ringkasan.touched && f.ringkasan.invalid"
+              class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+            ></textarea>
+            @if (f.ringkasan.touched && f.ringkasan.errors) {
+              <p class="text-xs text-red-600 mt-1">
+                @if (f.ringkasan.errors['required']) {
+                  <span>⚠ Ringkasan panduan wajib diisi.</span>
+                } @else if (f.ringkasan.errors['minlength']) {
+                  <span>
+                    ⚠ Ringkasan terlalu singkat (kurang
+                    {{ 10 - f.ringkasan.value.length }} karakter lagi).
+                  </span>
+                }
+              </p>
+            }
+          </div>
+
+          <!-- Isi Lengkap Panduan -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-xs font-semibold text-gray-700">
+                Isi Lengkap Panduan <span class="text-red-500">*</span>
+              </label>
+              <span
+                [class]="
+                  f.konten.value.length >= 20 ? 'text-emerald-600 font-semibold' : 'text-amber-600'
+                "
+                class="text-xs"
+              >
+                {{ f.konten.value.length }} / 20 karakter min.
+              </span>
+            </div>
+            <textarea
+              formControlName="konten"
+              rows="5"
+              placeholder="Tuliskan tahapan rute perjalanan, rincian biaya budget, atau rekomendasi destinasi secara lengkap..."
+              [class.border-red-400]="f.konten.touched && f.konten.invalid"
+              [class.bg-red-50/40]="f.konten.touched && f.konten.invalid"
+              class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-hijau transition"
+            ></textarea>
+            @if (f.konten.touched && f.konten.errors) {
+              <p class="text-xs text-red-600 mt-1">
+                @if (f.konten.errors['required']) {
+                  <span>⚠ Isi lengkap panduan tidak boleh kosong.</span>
+                } @else if (f.konten.errors['minlength']) {
+                  <span>
+                    ⚠ Isi panduan terlalu singkat (kurang
+                    {{ 20 - f.konten.value.length }} karakter lagi).
+                  </span>
+                }
+              </p>
+            }
+          </div>
+
+          <!-- Toggle Opsional Versi Bahasa Inggris -->
+          <div class="pt-1">
+            <button
+              type="button"
+              (click)="tampilkanEnglish.set(!tampilkanEnglish())"
+              class="text-xs font-semibold text-hijau hover:underline cursor-pointer"
+            >
+              {{
+                tampilkanEnglish()
+                  ? '− Sembunyikan Terjemahan Bahasa Inggris'
+                  : '+ Tambah Terjemahan Bahasa Inggris (Opsional)'
+              }}
+            </button>
+
+            @if (tampilkanEnglish()) {
+              <div class="mt-3 pt-3 border-t border-gray-200 space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">
+                    Title (English)
+                  </label>
+                  <input
+                    formControlName="judulEn"
+                    type="text"
+                    placeholder="English title..."
+                    class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-hijau"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">
+                    Summary (English)
+                  </label>
+                  <textarea
+                    formControlName="ringkasanEn"
+                    rows="2"
+                    placeholder="Short English summary..."
+                    class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-hijau"
+                  ></textarea>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">
+                    Full Content (English)
+                  </label>
+                  <textarea
+                    formControlName="kontenEn"
+                    rows="4"
+                    placeholder="Full guide content in English..."
+                    class="w-full bg-white border border-gray-200 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-hijau"
+                  ></textarea>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Footer Tombol Aksi -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+          <button
+            type="button"
+            (click)="tutupModal()"
+            [disabled]="sedangMenyimpan()"
+            class="px-5 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 disabled:opacity-50 text-sm font-semibold text-gray-600 transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            [disabled]="sedangMenyimpan()"
+            class="px-6 py-2.5 rounded-xl bg-hijau hover:bg-hijau-tua disabled:opacity-60 text-white text-sm font-semibold shadow-md shadow-hijau/20 transition cursor-pointer"
+          >
+            {{
+              sedangMenyimpan() ? 'Menyimpan...' : idEdit() ? 'Simpan Perubahan' : 'Simpan Panduan'
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

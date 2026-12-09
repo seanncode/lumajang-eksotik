@@ -1,142 +1,226 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-
-export interface ArtikelPanduan {
-  id: number;
-  judul: string;
-  topik: 'Transportasi' | 'Perlengkapan' | 'Itinerary' | 'Keamanan';
-  estimasiBaca: string;
-  konten: string;
-  tanggalUpdate: string;
-}
+import { PanduanApiService, PanduanItem, PanduanPayload } from '../../../services/panduan-api';
+import { WisataService } from '../../../services/wisata';
+import { ToastService } from '../../../shared/toast';
 
 @Component({
   selector: 'app-admin-panduan',
   standalone: true,
   imports: [ReactiveFormsModule],
-  template: `
-    <div class="flex justify-between items-center">
-      <div>
-        <h1 class="font-poppins text-2xl font-bold text-hijau-tua">Kelola Panduan Wisata</h1>
-        <p class="text-sm text-gray-500 mt-1">Artikel tips perjalanan dan rekomendasi itinerary.</p>
-      </div>
-      <button
-        (click)="modeForm.set(!modeForm())"
-        class="bg-hijau text-white font-semibold px-5 py-2.5 rounded-xl text-sm cursor-pointer"
-      >
-        {{ modeForm() ? 'Tutup Editor' : '+ Tulis Panduan' }}
-      </button>
-    </div>
-
-    @if (modeForm()) {
-      <form
-        [formGroup]="formPanduan"
-        (ngSubmit)="simpan()"
-        class="bg-white p-6 rounded-2xl shadow-sm border mt-6 space-y-4"
-      >
-        <div class="grid sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Judul Panduan</label>
-            <input
-              formControlName="judul"
-              type="text"
-              class="w-full border rounded-xl px-3.5 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1">Topik</label>
-            <select
-              formControlName="topik"
-              class="w-full border rounded-xl px-3.5 py-2 text-sm bg-white"
-            >
-              <option value="Transportasi">Transportasi</option>
-              <option value="Perlengkapan">Perlengkapan</option>
-              <option value="Itinerary">Itinerary</option>
-              <option value="Keamanan">Keamanan</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Isi Panduan</label>
-          <textarea
-            formControlName="konten"
-            rows="6"
-            class="w-full border rounded-xl px-3.5 py-2 text-sm"
-          ></textarea>
-        </div>
-        <button
-          type="submit"
-          class="bg-hijau text-white px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer"
-        >
-          Publikasikan Panduan
-        </button>
-      </form>
-    }
-
-    <div class="grid md:grid-cols-2 gap-5 mt-6">
-      @for (p of daftarPanduan(); track p.id) {
-        <div
-          class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between"
-        >
-          <div>
-            <div class="flex justify-between items-center text-xs text-gray-400">
-              <span class="px-2.5 py-1 rounded-full bg-hijau/10 text-hijau font-semibold">{{
-                p.topik
-              }}</span>
-              <span>{{ p.tanggalUpdate }} • {{ p.estimasiBaca }}</span>
-            </div>
-            <h3 class="font-bold text-hijau-tua text-lg mt-3">{{ p.judul }}</h3>
-            <p class="text-sm text-gray-500 mt-2 line-clamp-2">{{ p.konten }}</p>
-          </div>
-          <div class="flex justify-end gap-4 mt-5 pt-4 border-t text-sm">
-            <button (click)="hapus(p.id)" class="text-red-500 font-semibold cursor-pointer">
-              Hapus
-            </button>
-          </div>
-        </div>
-      }
-    </div>
-  `,
+  templateUrl: './admin-panduan.html',
 })
-export class AdminPanduanComponent {
+export class AdminPanduan implements OnInit {
   private fb = inject(FormBuilder);
-  modeForm = signal(false);
+  private api = inject(PanduanApiService);
+  private wisataService = inject(WisataService);
+  private toast = inject(ToastService);
 
-  daftarPanduan = signal<ArtikelPanduan[]>([
-    {
-      id: 1,
-      judul: 'Rute Transportasi Umum dari Stasiun Malang ke Tumpak Sewu',
-      topik: 'Transportasi',
-      estimasiBaca: '4 mnt baca',
-      konten:
-        'Panduan lengkap menggunakan bus jurusan Dampit-Lumajang dan estimasi biaya ojek lokal.',
-      tanggalUpdate: '01 Des 2026',
-    },
-  ]);
+  daftarPanduan = signal<PanduanItem[]>([]);
+  sedangMemuat = signal<boolean>(true);
+  sedangMenyimpan = signal<boolean>(false);
 
-  formPanduan = this.fb.nonNullable.group({
-    judul: ['', Validators.required],
-    topik: ['Transportasi' as ArtikelPanduan['topik'], Validators.required],
-    konten: ['', [Validators.required, Validators.minLength(20)]],
+  // State Filter & Modal
+  kataKunci = signal<string>('');
+  filterKategori = signal<string>('Semua');
+  modalTerbuka = signal<boolean>(false);
+  tampilkanEnglish = signal<boolean>(false);
+  idEdit = signal<number | null>(null);
+  pesanError = signal<string>('');
+
+  // Daftar destinasi untuk dropdown relasi opsional
+  opsiDestinasi = computed(() =>
+    this.wisataService.destinationsData().map((d: any) => ({
+      id: Number(d.id),
+      nama: d.nama ?? d.name ?? `Destinasi #${d.id}`,
+    })),
+  );
+
+  panduanTersaring = computed(() => {
+    const query = this.kataKunci().trim().toLowerCase();
+    const kat = this.filterKategori();
+
+    return this.daftarPanduan().filter((item) => {
+      const cocokKata =
+        !query ||
+        item.judul.toLowerCase().includes(query) ||
+        item.ringkasan.toLowerCase().includes(query) ||
+        (item.titikBerangkat ?? '').toLowerCase().includes(query);
+
+      const cocokKategori = kat === 'Semua' || item.kategori === kat;
+      return cocokKata && cocokKategori;
+    });
   });
 
-  simpan() {
-    if (this.formPanduan.invalid) return;
-    const val = this.formPanduan.getRawValue();
-    this.daftarPanduan.update((list) => [
-      {
-        id: Date.now(),
-        ...val,
-        estimasiBaca: '3 mnt baca',
-        tanggalUpdate: 'Hari ini',
-      },
-      ...list,
-    ]);
-    this.formPanduan.reset({ topik: 'Transportasi' });
-    this.modeForm.set(false);
+  formPanduan = this.fb.nonNullable.group({
+    judul: ['', [Validators.required, Validators.minLength(5)]],
+    judulEn: [''],
+    kategori: ['Rute & Akses', Validators.required],
+    ringkasan: ['', [Validators.required, Validators.minLength(10)]],
+    ringkasanEn: [''],
+    konten: ['', [Validators.required, Validators.minLength(20)]],
+    kontenEn: [''],
+    gambarUtama: ['', [Validators.required, Validators.pattern(/^https?:\/\/.+/)]],
+    estimasiBiaya: [''],
+    estimasiWaktu: [''],
+    titikBerangkat: [''],
+    transportasi: [''],
+    destinasiId: [null as number | null],
+    status: ['Publik', Validators.required],
+  });
+
+  get f() {
+    return this.formPanduan.controls;
   }
 
-  hapus(id: number) {
-    this.daftarPanduan.update((list) => list.filter((item) => item.id !== id));
+  ngOnInit(): void {
+    this.muatData();
+    if (this.wisataService.destinationsData().length === 0) {
+      this.wisataService.loadAllPublicData();
+    }
+  }
+
+  muatData(): void {
+    this.sedangMemuat.set(true);
+    this.api.semua().subscribe({
+      next: (res) => {
+        this.daftarPanduan.set(res);
+        this.sedangMemuat.set(false);
+      },
+      error: (err) => {
+        console.error('Gagal memuat data panduan:', err);
+        this.sedangMemuat.set(false);
+        this.toast.error('Gagal memuat daftar panduan dari server.');
+      },
+    });
+  }
+
+  bukaModalTambah(): void {
+    this.idEdit.set(null);
+    this.pesanError.set('');
+    this.tampilkanEnglish.set(false);
+    this.formPanduan.reset({
+      judul: '',
+      judulEn: '',
+      kategori: 'Rute & Akses',
+      ringkasan: '',
+      ringkasanEn: '',
+      konten: '',
+      kontenEn: '',
+      gambarUtama: '',
+      estimasiBiaya: '',
+      estimasiWaktu: '',
+      titikBerangkat: '',
+      transportasi: '',
+      destinasiId: null,
+      status: 'Publik',
+    });
+    this.modalTerbuka.set(true);
+  }
+
+  bukaModalEdit(item: PanduanItem): void {
+    this.idEdit.set(item.id);
+    this.pesanError.set('');
+    this.tampilkanEnglish.set(Boolean(item.judulEn || item.ringkasanEn || item.kontenEn));
+
+    this.formPanduan.patchValue({
+      judul: item.judul ?? '',
+      judulEn: item.judulEn ?? '',
+      kategori: item.kategori ?? 'Rute & Akses',
+      ringkasan: item.ringkasan ?? '',
+      ringkasanEn: item.ringkasanEn ?? '',
+      konten: item.konten ?? '',
+      kontenEn: item.kontenEn ?? '',
+      gambarUtama: item.gambarUtama ?? '',
+      estimasiBiaya: item.estimasiBiaya ?? '',
+      estimasiWaktu: item.estimasiWaktu ?? '',
+      titikBerangkat: item.titikBerangkat ?? '',
+      transportasi: item.transportasi ?? '',
+      destinasiId: item.destinasiId ?? null,
+      status: item.status ?? 'Publik',
+    });
+    this.modalTerbuka.set(true);
+  }
+
+  tutupModal(): void {
+    if (this.sedangMenyimpan()) return;
+    this.modalTerbuka.set(false);
+  }
+
+  simpanPanduan(): void {
+    if (this.formPanduan.invalid) {
+      this.formPanduan.markAllAsTouched();
+      this.toast.error('Form belum lengkap! Periksa kolom yang bertanda merah.');
+      return;
+    }
+
+    const v = this.formPanduan.getRawValue();
+    const payload: PanduanPayload = {
+      judul: v.judul.trim(),
+      judulEn: v.judulEn.trim() || undefined,
+      kategori: v.kategori,
+      ringkasan: v.ringkasan.trim(),
+      ringkasanEn: v.ringkasanEn.trim() || undefined,
+      konten: v.konten.trim(),
+      kontenEn: v.kontenEn.trim() || undefined,
+      gambarUtama: v.gambarUtama.trim(),
+      estimasiBiaya: v.estimasiBiaya.trim() || undefined,
+      estimasiWaktu: v.estimasiWaktu.trim() || undefined,
+      titikBerangkat: v.titikBerangkat.trim() || undefined,
+      transportasi: v.transportasi.trim() || undefined,
+      destinasiId: v.destinasiId ? Number(v.destinasiId) : null,
+      status: v.status,
+    };
+
+    const editId = this.idEdit();
+    const request$ = editId ? this.api.ubah(editId, payload) : this.api.tambah(payload);
+
+    this.sedangMenyimpan.set(true);
+    this.pesanError.set('');
+
+    request$.subscribe({
+      next: () => {
+        this.sedangMenyimpan.set(false);
+        this.modalTerbuka.set(false);
+        this.muatData();
+        this.toast.sukses(
+          editId
+            ? `Panduan "${payload.judul}" berhasil diperbarui!`
+            : `Panduan "${payload.judul}" berhasil ditambahkan!`,
+        );
+      },
+      error: (err: any) => {
+        console.error('Gagal menyimpan panduan:', err);
+        this.sedangMenyimpan.set(false);
+        const msg =
+          err?.error?.message ||
+          'Gagal menyimpan panduan ke server. Periksa koneksi atau isian form.';
+        this.pesanError.set(msg);
+        this.toast.error(msg);
+      },
+    });
+  }
+
+  hapusPanduan(id: number, judul: string): void {
+    if (!confirm(`Yakin ingin menghapus panduan "${judul}" secara permanen?`)) return;
+
+    this.api.hapus(id).subscribe({
+      next: () => {
+        this.muatData();
+        this.toast.sukses(`Panduan "${judul}" telah dihapus.`);
+      },
+      error: (err: any) => {
+        console.error('Gagal menghapus panduan:', err);
+        this.toast.error('Gagal menghapus panduan. Silakan coba lagi.');
+      },
+    });
+  }
+
+  namaDestinasiTerkait(destinasiId?: number | null): string {
+    if (!destinasiId) return '';
+    const cocok = this.opsiDestinasi().find((d) => d.id === destinasiId);
+    return cocok ? cocok.nama : `Destinasi #${destinasiId}`;
   }
 }
+
+export { AdminPanduan as AdminPanduanComponent };

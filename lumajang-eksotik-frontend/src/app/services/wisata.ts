@@ -32,7 +32,12 @@ export function ambilDateEnArtikel(item: Partial<ArtikelPublikItem> | null | und
 
 export function isDraftArtikel(item: Partial<ArtikelPublikItem> | null | undefined): boolean {
   if (!item) return false;
-  if (String(item.status ?? '').trim().toLowerCase() === 'draft') return true;
+  if (
+    String(item.status ?? '')
+      .trim()
+      .toLowerCase() === 'draft'
+  )
+    return true;
   return /\[STATUS\s*:\s*DRAFT\]/i.test(ambilBodyEnArtikel(item));
 }
 
@@ -132,26 +137,20 @@ export class WisataService {
   loadAllPublicData(): void {
     const cacheBust = new HttpParams().set('_t', String(Date.now()));
 
-    this.http
-      .get<DestinationItem[]>(`${this.apiUrl}/destinasi`, { params: cacheBust })
-      .subscribe({
-        next: (data) => this.destinationsData.set(Array.isArray(data) ? data : []),
-        error: (err) => console.error('Gagal memuat destinasi dari backend:', err),
-      });
+    this.http.get<DestinationItem[]>(`${this.apiUrl}/destinasi`, { params: cacheBust }).subscribe({
+      next: (data) => this.destinationsData.set(Array.isArray(data) ? data : []),
+      error: (err) => console.error('Gagal memuat destinasi dari backend:', err),
+    });
 
-    this.http
-      .get<ArtikelPublikItem[]>(`${this.apiUrl}/artikel`, { params: cacheBust })
-      .subscribe({
-        next: (data) => this.articlesRaw.set(Array.isArray(data) ? data : []),
-        error: (err) => console.error('Gagal memuat artikel:', err),
-      });
+    this.http.get<ArtikelPublikItem[]>(`${this.apiUrl}/artikel`, { params: cacheBust }).subscribe({
+      next: (data) => this.articlesRaw.set(Array.isArray(data) ? data : []),
+      error: (err) => console.error('Gagal memuat artikel:', err),
+    });
 
-    this.http
-      .get<LodgingItem[]>(`${this.apiUrl}/penginapan`, { params: cacheBust })
-      .subscribe({
-        next: (data) => this.lodgingData.set(Array.isArray(data) ? data : []),
-        error: (err) => console.error('Gagal memuat penginapan:', err),
-      });
+    this.http.get<LodgingItem[]>(`${this.apiUrl}/penginapan`, { params: cacheBust }).subscribe({
+      next: (data) => this.lodgingData.set(Array.isArray(data) ? data : []),
+      error: (err) => console.error('Gagal memuat penginapan:', err),
+    });
   }
 
   openDetailModal(id: number): void {
@@ -164,20 +163,5 @@ export class WisataService {
   closeDetailModal(): void {
     this.detailDestinationId.set(null);
     this.modalActiveImage.set('');
-  }
-
-  addDestinationReview(destId: number, author: string, comment: string): void {
-    this.http
-      .post<DestinationReview>(`${this.apiUrl}/destinasi/${destId}/ulasan`, { author, comment })
-      .subscribe({
-        next: (savedReview) => {
-          this.destinationsData.update((list) =>
-            list.map((item) =>
-              item.id === destId ? { ...item, reviews: [savedReview, ...item.reviews] } : item,
-            ),
-          );
-        },
-        error: (err) => console.error('Gagal menyimpan ulasan:', err),
-      });
   }
 }

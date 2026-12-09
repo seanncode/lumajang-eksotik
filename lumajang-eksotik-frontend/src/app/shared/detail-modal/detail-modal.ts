@@ -18,15 +18,15 @@ export class DetailModal {
   destReviewAuthor = signal<string>('');
   destReviewComment = signal<string>('');
 
-  handleDestinationReviewSubmit(e: Event, destId: number): void {
-    e.preventDefault();
-    const author = this.destReviewAuthor().trim();
-    const comment = this.destReviewComment().trim();
-    if (!author || !comment) return;
+  // handleDestinationReviewSubmit(e: Event, destId: number): void {
+  //   e.preventDefault();
+  //   const author = this.destReviewAuthor().trim();
+  //   const comment = this.destReviewComment().trim();
+  //   if (!author || !comment) return;
 
-    this.wisata.addDestinationReview(destId, author, comment);
-    this.destReviewComment.set('');
-  }
+  //   this.wisata.addDestinationReview(destId, author, comment);
+  //   this.destReviewComment.set('');
+  // }
 
   goToMap(destId: number): void {
     this.wisata.closeDetailModal();

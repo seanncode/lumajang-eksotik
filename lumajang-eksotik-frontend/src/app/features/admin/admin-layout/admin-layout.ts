@@ -13,10 +13,11 @@ export class AdminLayout {
   private router = inject(Router);
 
   menu = [
-  { nama: 'Dashboard', url: '/admin', ikon: '▦', exact: true },
-  { nama: 'Destinasi', url: '/admin/destinasi', ikon: '📍', exact: false },
-  { nama: 'Panduan', url: '/admin/panduan', ikon: '📖', exact: false },
-  { nama: 'Artikel', url: '/admin/artikel', ikon: '📰', exact: false },
+    { nama: 'Dashboard', url: '/admin', ikon: '▦', exact: true },
+    { nama: 'Destinasi', url: '/admin/destinasi', ikon: '📍', exact: false },
+    { nama: 'Panduan', url: '/admin/panduan', ikon: '📖', exact: false },
+    { nama: 'Artikel', url: '/admin/artikel', ikon: '📰', exact: false },
+    // { nama: 'Pengguna', url: '/admin/pengguna', ikon: '👤', exact: false },
   ];
 
   segera = ['Penginapan', 'Ulasan', 'Pengguna'];
